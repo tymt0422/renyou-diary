@@ -16,8 +16,9 @@
     color-scheme:light dark;
     --bg:light-dark(#f7f7f5,#121212); --paper:light-dark(#ffffff,#1c1c1e); --ink:light-dark(#1d1d1f,#f2f2f2);
     --sub:light-dark(#8e8e93,#8e8e93); --line:light-dark(#e8e8e6,#2c2c2e); --track:light-dark(#ececea,#2c2c2e);
-    --accent:light-dark(#2f5d8a,#8ab4e8); --soft:light-dark(#eaf1f8,#1f2c3a);
-    --sun:light-dark(#c4473f,#ff8a80); --sat:light-dark(#2f5d8a,#8ab4e8);
+    --accent:light-dark(#4f55a5,#8d92e0); --soft:light-dark(#eaf1f8,#1f2c3a);
+    --sun:light-dark(#c4473f,#ff8a80); --sat:light-dark(#2f6fb0,#8ab4e8);
+    --ind:light-dark(#4f55a5,#8d92e0);
   }
   *{box-sizing:border-box;min-width:0}
   html,body{margin:0;background:var(--bg);color:var(--ink);
@@ -26,44 +27,81 @@
   body{padding-bottom:env(safe-area-inset-bottom)}
   button{font-family:inherit;cursor:pointer;color:inherit}
 
-  header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  /* ===== 見出し（上に固定） ===== */
+  header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 90%,transparent);
     backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);
-    border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 0}
-  .bar{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto;flex-wrap:wrap}
-  .bar h1{font-size:15px;font-weight:600;letter-spacing:.08em;margin:0 auto 0 0;white-space:nowrap}
-  .sync{font-size:12px;color:var(--sub);white-space:nowrap;border:none;background:none;padding:4px 0}
+    border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 16px 0}
+  .hd{max-width:720px;margin:0 auto}
+  .hrow{display:flex;align-items:center;gap:8px;min-height:58px;padding:4px 0 8px}
+  .htitle{flex:1}
+  .dpick{position:relative;display:inline-block;cursor:pointer}
+  .dpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;border:none;padding:0;margin:0}
+  .hbig{font-size:23px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums;white-space:nowrap;margin:0;line-height:1.25}
+  .hbig .cv{font-size:11px;color:var(--sub);margin-left:6px;font-weight:400;vertical-align:middle}
+  .hsub{font-size:12.5px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+  .sync{font-size:12px;color:var(--sub);white-space:nowrap;border:none;background:none;padding:6px 2px}
   .sync.warn{color:var(--sun);text-decoration:underline}
-  .tabs{display:flex;gap:2px;width:100%}
-  .tab{flex:1;white-space:nowrap;border:none;background:none;color:var(--sub);font-size:14px;padding:10px 0 11px;
-    border-bottom:2px solid transparent;min-height:42px}
-  .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
-  main{max-width:720px;margin:0 auto;padding:20px 16px 72px}
+  .todaybtn{font-size:13px;font-weight:600;border:none;background:var(--ind);color:#fff;border-radius:999px;padding:7px 14px;white-space:nowrap;flex:none}
+  body:not(.vday) .dayonly{display:none!important}
+  body.vday .otheronly{display:none!important}
+
+  /* 週の帯 */
+  .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0 0 12px}
+  .wd{border:none;background:none;border-radius:12px;padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;gap:1px;font-variant-numeric:tabular-nums;position:relative;color:var(--ink)}
+  .wd b{font-size:18px;font-weight:600;line-height:1.2}
+  .wd small{font-size:11px;color:var(--sub)}
+  .wd .sun{color:var(--sun)}.wd .sat{color:var(--sat)}
+  .wd.on{background:var(--ind);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--ind) 35%,transparent)}
+  .wd.on b,.wd.on small{color:#fff}
+  .wd.today:not(.on) b{color:var(--ind)}
+  .wd.has::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--ind)}
+
+  /* 下のタブ */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--paper) 94%,transparent);
+    backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);
+    border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tab{flex:1;max-width:140px;border:none;background:none;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;padding:4px 0;min-height:50px}
+  .tab svg{width:25px;height:25px}
+  .tab.on{color:var(--ind);font-weight:600}
+  svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  main{max-width:720px;margin:0 auto;padding:22px 16px calc(150px + env(safe-area-inset-bottom))}
   .view{display:none}.view.on{display:block}
 
-  /* 日付バー：見出しの下に固定（日記タブのときだけ） */
-  .dbar{display:none;width:100%;align-items:center;gap:2px;padding:4px 0 6px;border-top:1px solid var(--line)}
-  body.vday .dbar{display:flex}
-  .dbar .arw{border:none;background:none;font-size:26px;font-weight:300;color:var(--sub);width:44px;height:44px;border-radius:50%;flex:none}
-  .dlabel{flex:1;position:relative;text-align:center;font-size:20px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;cursor:pointer;padding:4px 0}
-  .dlabel small{font-size:12px;font-weight:400;color:var(--sub);display:block;letter-spacing:.04em}
-  .dlabel .cv{font-size:11px;color:var(--sub);margin-left:4px;font-weight:400}
-  .dlabel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;border:none;padding:0;margin:0}
-  .todaybtn{font-size:13px;border:none;background:var(--track);border-radius:999px;padding:6px 12px;color:var(--ink);white-space:nowrap;flex:none}
-  .todaybtn.away{background:var(--accent);color:var(--bg)}
+  /* 「今日を記録する」ボタン */
+  .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom));z-index:6;
+    display:flex;align-items:center;gap:7px;border:none;background:var(--paper);color:var(--ink);font-size:15px;font-weight:600;
+    padding:12px 22px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.12),0 0 0 1px var(--line);white-space:nowrap}
+  .fab svg{width:18px;height:18px}
+  body.typing .fab, body.typing .tabbar{display:none}
 
   .card{background:var(--paper);border-radius:16px;padding:16px 18px;margin-bottom:12px;
-    box-shadow:0 1px 2px rgba(0,0,0,.04),0 0 0 1px var(--line)}
-  .card.cur{box-shadow:0 2px 10px rgba(0,0,0,.05),0 0 0 1px var(--line)}
-  .ytitle{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
-  .ytitle b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
-  .card.cur .ytitle b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle}
-  .ytitle .wa{font-size:12px;color:var(--sub)}
-  .ytitle .ago{margin-left:auto;font-size:12px;color:var(--sub)}
+    box-shadow:0 1px 3px rgba(0,0,0,.05),0 0 0 1px var(--line)}
   .sun{color:var(--sun)}.sat{color:var(--sat)}
-  .icons{display:flex;gap:2px;flex-wrap:wrap;margin:2px 0 10px}
-  .icons button{border:none;background:none;border-radius:50%;font-size:20px;width:38px;height:38px;padding:0;opacity:.28;filter:grayscale(1);transition:opacity .15s}
-  .icons button.on{opacity:1;filter:none;background:var(--soft)}
-  .icons .sep{width:1px;background:var(--line);margin:8px 6px}
+
+  /* ===== タイムライン ===== */
+  .tl{position:relative;padding-left:32px}
+  .tl::before{content:"";position:absolute;left:11px;top:16px;bottom:30px;width:2px;border-radius:2px;
+    background:linear-gradient(var(--ind),color-mix(in srgb,var(--ind) 25%,var(--line)) 30%,var(--line))}
+  .ti{position:relative;margin-bottom:20px}
+  .ti .dot{position:absolute;left:-26px;top:9px;width:14px;height:14px;border-radius:50%;background:var(--c);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,var(--bg))}
+  .ti.cur .dot{left:-29px;top:6px;width:20px;height:20px;background:var(--paper);border:5px solid var(--c)}
+  .ti.empty .dot{background:var(--bg);border:2px solid color-mix(in srgb,var(--c) 55%,var(--bg));box-shadow:none}
+  .yhead{display:flex;align-items:center;gap:8px;margin-bottom:-15px;position:relative;z-index:1;padding-right:4px;min-height:32px}
+  .pill{background:var(--c);color:#fff;font-size:14px;font-weight:700;padding:5px 13px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:10px}
+  .ti.empty .pill{background:color-mix(in srgb,var(--c) 16%,var(--paper));color:color-mix(in srgb,var(--c) 80%,var(--ink))}
+  .ymeta{font-size:11px;color:var(--sub);white-space:nowrap;background:var(--paper);padding:2px 6px;border-radius:6px}
+  .pen{margin-left:auto;display:flex;align-items:center;gap:4px;border:none;background:var(--paper);color:var(--sub);font-size:11.5px;padding:5px 8px;border-radius:999px;box-shadow:0 0 0 1px var(--line);white-space:nowrap}
+  .pen svg{width:14px;height:14px}
+  .tcard{background:var(--paper);border-radius:16px;padding:26px 16px 14px;box-shadow:0 2px 8px rgba(0,0,0,.04),0 0 0 1px var(--line)}
+  .ti.cur .tcard{box-shadow:0 4px 16px color-mix(in srgb,var(--c) 14%,transparent),0 0 0 1.5px color-mix(in srgb,var(--c) 45%,var(--line))}
+  .tcard.empty{background:transparent;box-shadow:none;border:1.5px dashed var(--line);padding-bottom:12px}
+  .tbody{display:flex;gap:12px;align-items:flex-start}
+  .tbody .past{flex:1}
+  .thumb{position:relative;flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden;background:var(--track);border:none;padding:0;display:grid;place-items:center;font-size:10px;color:var(--sub)}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .thumb .n{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:1px 6px;border-radius:999px}
   textarea{width:100%;min-height:140px;border:none;outline:none;resize:vertical;background:none;
     line-height:1.85;font-family:inherit;font-size:16px;color:var(--ink);padding:0}
   textarea::placeholder{color:var(--sub);opacity:.7}
@@ -95,7 +133,7 @@
   .lmon{font-size:13px;font-weight:600;color:var(--sub);letter-spacing:.05em;margin:22px 0 8px 4px}
   .photos.sm{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 
-  .cmon{margin:0 0 28px;scroll-margin-top:110px}
+  .cmon{margin:0 0 28px;scroll-margin-top:90px}
   .cmh{display:flex;align-items:baseline;gap:10px;padding:0 4px 4px;border-bottom:1px solid var(--line)}
   .cmh b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
   .cmh span{font-size:12px;color:var(--sub);margin-left:auto}
@@ -104,7 +142,7 @@
   .cal .h{text-align:center;font-size:12px;color:var(--sub);padding:6px 0}
   .cal .d{border-radius:12px;min-height:60px;padding:6px 0 4px;font-size:15px;cursor:pointer;position:relative;text-align:center;font-variant-numeric:tabular-nums}
   .cal .d.blank{cursor:default}
-  .cal .d.today>span:first-child{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg)}
+  .cal .d.today>span:first-child{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ind);color:#fff}
   .cal .d .ic{font-size:12px;display:block;margin-top:2px}
   .cal .d .dot{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--accent)}
   .stats{font-size:12px;color:var(--sub);margin:4px 0 10px;text-align:center}
@@ -120,7 +158,7 @@
   .btn{border:none;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;font-size:14px;margin:2px 4px 4px 0;min-height:40px}
   .btn.ghost{background:var(--track);color:var(--ink)}
   select{font-family:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:none;background:var(--track);color:var(--ink)}
-  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
   .toast.on{opacity:.95}
   .lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;place-items:center;z-index:20;padding:16px}
   .lb.on{display:grid}
@@ -129,12 +167,27 @@
   /* ロック画面 */
   .lock{position:fixed;inset:0;z-index:25;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
   body.locked .lock{display:flex}
-  body.locked header, body.locked main{visibility:hidden}
+  body.locked header, body.locked main, body.locked .tabbar, body.locked .fab{visibility:hidden}
   .lock .t{font-size:22px;font-weight:600;letter-spacing:.12em}
   .lock .s{font-size:13px;color:var(--sub)}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   @media (prefers-reduced-motion:reduce){.toast,.icons button{transition:none}}
-</style>
+  /* ===== 日記をコンパクトに（全体を見渡せるように） ===== */
+  .ti{margin-bottom:12px}
+  .tcard{padding:20px 14px 10px;border-radius:14px}
+  .tcard.empty{padding:18px 14px 8px}
+  .tcard .past{font-size:14.5px;line-height:1.65}
+  .tcard .past.empty{font-size:12.5px}
+  .tcard textarea{min-height:52px;line-height:1.65}
+  .tcard .row{margin-top:4px;padding-top:6px}
+  .tcard .addph{font-size:12px;padding:4px 10px;min-height:28px}
+  .tcard .saved{font-size:11px}
+  .tcard .photos{grid-template-columns:repeat(auto-fill,48px);gap:4px;margin-top:6px}
+  .tcard .ph{border-radius:8px;font-size:9px}
+  .tcard .ph .x{width:18px;height:18px;line-height:18px;font-size:10px;right:2px;top:2px}
+  .thumb{width:48px;height:48px;border-radius:8px}
+  .thumb .n{font-size:10px;padding:0 4px;right:2px;bottom:2px}  .tbody .past{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+  .tbody .past.open{display:block;-webkit-line-clamp:unset}</style>
 </head>
 <body class="vday">
 <div class="lock" id="lock">
@@ -144,22 +197,17 @@
 </div>
 
 <header>
-  <div class="bar">
-    <h1>連用日記</h1>
-    <button class="sync" id="sync"></button>
-    <nav class="tabs">
-      <button class="tab on" data-v="day">日記</button>
-      <button class="tab" data-v="list">一覧</button>
-      <button class="tab" data-v="cal">暦</button>
-      <button class="tab" data-v="find">検索</button>
-      <button class="tab" data-v="set" aria-label="設定">⚙</button>
-    </nav>
-    <div class="dbar">
-      <button class="arw" id="prev" aria-label="前の日">‹</button>
-      <label class="dlabel"><span id="mdLabel"></span><input type="date" id="picker" aria-label="日付をえらぶ"></label>
-      <button class="todaybtn" id="todayBtn">今日</button>
-      <button class="arw" id="next" aria-label="次の日">›</button>
+  <div class="hd">
+    <div class="hrow">
+      <div class="htitle dayonly">
+        <label class="dpick"><span class="hbig" id="mdLabel"></span><input type="date" id="picker" aria-label="日付をえらぶ"></label>
+        <div class="hsub" id="hRel"></div>
+      </div>
+      <div class="htitle otheronly"><span class="hbig" id="vTitle"></span></div>
+      <button class="sync" id="sync"></button>
+      <button class="todaybtn dayonly" id="todayBtn">今日</button>
     </div>
+    <div class="week dayonly" id="week"></div>
   </div>
 </header>
 
@@ -229,6 +277,14 @@
     </div>
   </section>
 </main>
+<button class="fab dayonly" id="fab"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>今日を記録する</button>
+<nav class="tabbar">
+  <button class="tab on" data-v="day"><svg class="i" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/></svg>日記</button>
+  <button class="tab" data-v="list"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>一覧</button>
+  <button class="tab" data-v="cal"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
+  <button class="tab" data-v="find"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>検索</button>
+  <button class="tab" data-v="set"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>設定</button>
+</nav>
 <div class="toast" id="toast" role="status"></div>
 <div class="lb" id="lb"><img id="lbImg" alt="写真"></div>
 <input type="file" id="photoFile" accept="image/*" multiple hidden>
@@ -407,6 +463,7 @@ async function shrink(file){
     return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.85));
   }catch(e){ return file; }
 }
+const photoSrc=id=>photoURL(id);
 function photoGrid(k,e,editable){
   const g=document.createElement('div'); g.className='photos';
   (e.p||[]).forEach(id=>{
@@ -463,34 +520,64 @@ function refresh(){
 }
 
 /* ===== 日記 ===== */
+const YC=['#4f55a5','#45a0a2','#e39b33','#9a77cf','#e06f79','#5b8def','#6fa15a','#c47ab0','#6c8a9e','#d08a5c'];
+const ICON_PEN='<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+const relYear=y=>{ const df=today().getFullYear()-y; return df===0?'今年':df>0?df+'年前':(-df)+'年後'; };
+function renderWeek(){
+  const w=$('#week'); w.innerHTML=''; const tk=keyOf(today());
+  for(let i=-3;i<=3;i++){
+    const dt=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+i), k=keyOf(dt), wd=dt.getDay(), c=wd===0?'sun':wd===6?'sat':'';
+    const b=document.createElement('button');
+    b.className='wd'+(i===0?' on':'')+(k===tk?' today':'')+(hasContent(data[k])?' has':'');
+    b.innerHTML=`<b class="${c}">${dt.getDate()}</b><small class="${c}">${WD[wd]}</small>`;
+    b.onclick=()=>{ cur=dt; renderDay(); };
+    w.appendChild(b);
+  }
+}
 function renderDay(){
   needRender=false;
   const m=cur.getMonth()+1, d=cur.getDate(), Y=cur.getFullYear();
   const wdi=cur.getDay(), isT=keyOf(cur)===keyOf(today());
-  $('#mdLabel').innerHTML=`<small>${Y}年（${wareki(Y)}）</small>${m}月${d}日<span class="${wdi===0?'sun':wdi===6?'sat':''}">（${WD[wdi]}）</span><span class="cv">▼</span>`;
-  $('#todayBtn').classList.toggle('away',!isT);
+  $('#mdLabel').innerHTML=`${m}月${d}日<span class="${wdi===0?'sun':wdi===6?'sat':''}">（${WD[wdi]}）</span><span class="cv">▼</span>`;
+  $('#hRel').textContent=`${Y}年 / ${isT?'今日':relYear(Y)}・${wareki(Y)}`;
+  $('#todayBtn').style.visibility=isT?'hidden':'';
   $('#picker').value=keyOf(cur);
+  renderWeek();
   const years=new Set();
   for(let i=0;i<settings.span;i++) years.add(Y-i);
   const suffix=`-${pad(m)}-${pad(d)}`;
   Object.keys(data).forEach(k=>{ if(k.endsWith(suffix)&&hasContent(data[k])) years.add(+k.slice(0,4)); });
   const list=[...years].filter(y=>!(m===2&&d===29&&!isLeap(y))).sort((a,b)=>b-a);
-  const box=$('#years'); box.innerHTML='';
+  const box=$('#years'); box.innerHTML=''; box.className='tl';
   list.forEach(y=>box.appendChild(yearCard(y,m,d,Y)));
+}
+// 写真のサムネイル（1枚目）。2枚以上なら押すと全部を下に広げる
+function thumb(k,e,card){
+  const t=document.createElement('button'); t.className='thumb'; t.setAttribute('aria-label','写真');
+  photoSrc(e.p[0]).then(u=>{ const im=document.createElement('img'); im.src=u; im.alt=''; t.prepend(im); }).catch(()=>{ t.textContent='写真'; });
+  if(e.p.length>1) t.insertAdjacentHTML('beforeend',`<span class="n">+${e.p.length-1}</span>`);
+  t.onclick=()=>{
+    if(e.p.length===1){ photoSrc(e.p[0]).then(u=>{ $('#lbImg').src=u; $('#lb').classList.add('on'); }).catch(()=>{}); return; }
+    const ex=card.querySelector('.photos'); if(ex){ ex.remove(); return; }
+    const g=photoGrid(k,e,false); g.classList.add('sm'); card.appendChild(g);
+  };
+  return t;
 }
 function yearCard(y,m,d,selY){
   const k=ymd(y,m,d), e=data[k]||{};
   const dt=new Date(y,m-1,d), wd=dt.getDay();
-  const editable=y===selY;
-  const diff=today().getFullYear()-y;
-  const card=document.createElement('div');
-  card.className='card'+(editable?' cur':'');
-  const ago= k===keyOf(today())?'今日': diff===0?'今年': diff>0? diff+'年前' : (-diff)+'年後';
-  card.innerHTML=`<div class="ytitle"><b>${y}年</b><span class="wa">${wareki(y)}</span>
-    <span class="${wd===0?'sun':wd===6?'sat':''}">（${WD[wd]}）</span><span class="ago">${ago}</span></div>`;
-  if(dt>today()){ card.insertAdjacentHTML('beforeend','<div class="past empty">まだ先の日です</div>'); return card; }
+  const editable=y===selY, has=hasContent(e), future=dt>today();
+  const it=document.createElement('div');
+  it.className='ti'+(editable?' cur':'')+(!editable&&(!has||future)?' empty':'');
+  it.style.setProperty('--c',YC[(selY-y)%YC.length]);
+  it.innerHTML=`<span class="dot"></span><div class="yhead"><span class="pill">${y}年（${relYear(y)}）</span>`+
+    `<span class="ymeta"><span class="${wd===0?'sun':wd===6?'sat':''}">${WD[wd]}曜</span>・${wareki(y)}</span></div>`;
+  const card=document.createElement('div'); card.className='tcard'; it.appendChild(card);
+  if(future){ card.classList.add('empty'); card.innerHTML='<div class="past empty">まだ先の日です</div>'; return it; }
   if(editable){
-    const ta=document.createElement('textarea'); ta.value=e.t||''; ta.placeholder='今日のできごと…';
+    const ta=document.createElement('textarea'); ta.value=e.t||''; ta.placeholder=k===keyOf(today())?'今日のできごと…':'この日のできごと…';
+    ta.addEventListener('focus',()=>document.body.classList.add('typing'));
+    ta.addEventListener('blur',()=>document.body.classList.remove('typing'));
     const st=document.createElement('span'); st.className='saved';
     if(e.u&&hasContent(e)) st.textContent='保存済み '+new Date(e.u).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
     let h; ta.oninput=()=>{ st.textContent='…'; clearTimeout(h); h=setTimeout(()=>{ entry(k).t=ta.value; touch(k); st.textContent='保存しました'; },500); };
@@ -506,23 +593,28 @@ function yearCard(y,m,d,selY){
     const g=photoGrid(k,e,true); g.id='ph-'+k; card.appendChild(g);
     autoGrow(ta);
   }else{
-    const p=document.createElement('div');
-    if(hasContent(e)){
-      p.className='past';
-      p.textContent=e.t||'';
-    }else{ p.className='past empty'; p.textContent='（記録なし）'; }
-    card.appendChild(p);
-    card.appendChild(photoGrid(k,e,false));
-    const b=document.createElement('button'); b.className='editpast'; b.textContent=hasContent(e)?'この日を書き直す':'あとから書く';
+    if(has){
+      const body=document.createElement('div'); body.className='tbody';
+      const p=document.createElement('div'); p.className='past'; p.textContent=e.t||''; p.onclick=()=>p.classList.toggle('open'); body.appendChild(p);
+      if(e.p&&e.p.length) body.appendChild(thumb(k,e,card));
+      card.appendChild(body);
+    }else{ card.classList.add('empty'); card.innerHTML='<div class="past empty">（記録なし）</div>'; }
+    const b=document.createElement('button'); b.className='pen'; b.innerHTML=ICON_PEN+(has?'書き直す':'あとから書く');
     b.onclick=()=>{ cur=new Date(y,m-1,d); renderDay(); window.scrollTo({top:0,behavior:'smooth'}); };
-    card.appendChild(b);
+    it.querySelector('.yhead').appendChild(b);
   }
-  return card;
+  return it;
 }
-function autoGrow(ta){ const f=()=>{ ta.style.height='auto'; ta.style.height=Math.max(140,ta.scrollHeight)+'px'; }; ta.addEventListener('input',f); setTimeout(f); }
+function writeToday(){
+  if(keyOf(cur)!==keyOf(today())){ cur=today(); renderDay(); }
+  const ta=$('#years textarea'); if(ta){ ta.focus(); ta.scrollIntoView({block:'center',behavior:'smooth'}); }
+}
+$('#fab').onclick=writeToday;
+function autoGrow(ta){ const f=()=>{ ta.style.height='auto'; ta.style.height=Math.max(52,ta.scrollHeight)+'px'; }; ta.addEventListener('input',f); setTimeout(f); }
 function move(n){ cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+n); renderDay(); }
-$('#prev').onclick=()=>move(-1);
-$('#next').onclick=()=>move(1);
+// 週の帯を左右にスワイプすると1週間ずつ動く
+{ let wx=null; $('#week').addEventListener('touchstart',e=>{ wx=e.touches[0].clientX; },{passive:true});
+  $('#week').addEventListener('touchend',e=>{ if(wx==null) return; const dx=e.changedTouches[0].clientX-wx; if(Math.abs(dx)>50) move(dx<0?7:-7); wx=null; }); }
 $('#todayBtn').onclick=()=>{ cur=today(); renderDay(); };
 $('#picker').onchange=e=>{ if(e.target.value){ const [y,m,d]=e.target.value.split('-').map(Number); cur=new Date(y,m-1,d); renderDay(); } };
 let sx=null,sy=null;
@@ -707,6 +799,7 @@ function show(v){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.body.classList.toggle('vday',v==='day');
+  $('#vTitle').textContent={list:'一覧',cal:'カレンダー',find:'検索',set:'設定'}[v]||'';
   if(v==='day') renderDay();
   if(v==='list'){ lAnchor=new Date(cur); renderList(); }
   if(v==='cal'){ calFrom=null; renderCal(); }
