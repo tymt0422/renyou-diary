@@ -187,7 +187,12 @@
   .tcard .ph .x{width:18px;height:18px;line-height:18px;font-size:10px;right:2px;top:2px}
   .thumb{width:48px;height:48px;border-radius:8px}
   .thumb .n{font-size:10px;padding:0 4px;right:2px;bottom:2px}  .tbody .past{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
-  .tbody .past.open{display:block;-webkit-line-clamp:unset}</style>
+  .tbody .past.open{display:block;-webkit-line-clamp:unset}  /* 書いているあいだ：週の帯をたたみ、下に余白を足して上下どちらにもスクロールできるように */
+  body.typing .week{display:none}
+  body.typing main{padding-bottom:75vh}
+  .donebtn{display:none;font-size:13px;font-weight:600;border:none;background:var(--ind);color:#fff;border-radius:999px;padding:7px 16px;white-space:nowrap;flex:none}
+  body.typing .donebtn{display:block}
+  body.typing #todayBtn{display:none}</style>
 </head>
 <body class="vday">
 <div class="lock" id="lock">
@@ -206,6 +211,7 @@
       <div class="htitle otheronly"><span class="hbig" id="vTitle"></span></div>
       <button class="sync" id="sync"></button>
       <button class="todaybtn dayonly" id="todayBtn">今日</button>
+      <button class="donebtn" id="doneBtn">完了</button>
     </div>
     <div class="week dayonly" id="week"></div>
   </div>
@@ -569,7 +575,7 @@ function yearCard(y,m,d,selY){
   const editable=y===selY, has=hasContent(e), future=dt>today();
   const it=document.createElement('div');
   it.className='ti'+(editable?' cur':'')+(!editable&&(!has||future)?' empty':'');
-  it.style.setProperty('--c',YC[(selY-y)%YC.length]);
+  it.style.setProperty('--c',YC[(((today().getFullYear()-y)%YC.length)+YC.length)%YC.length]);   // 年ごとに色を固定（今年＝紺）
   it.innerHTML=`<span class="dot"></span><div class="yhead"><span class="pill">${y}年（${relYear(y)}）</span>`+
     `<span class="ymeta"><span class="${wd===0?'sun':wd===6?'sat':''}">${WD[wd]}曜</span>・${wareki(y)}</span></div>`;
   const card=document.createElement('div'); card.className='tcard'; it.appendChild(card);
@@ -610,6 +616,9 @@ function writeToday(){
   const ta=$('#years textarea'); if(ta){ ta.focus(); ta.scrollIntoView({block:'center',behavior:'smooth'}); }
 }
 $('#fab').onclick=writeToday;
+// 「完了」でキーボードを閉じる（閉じれば自由にスクロールできる）
+$('#doneBtn').addEventListener('pointerdown',e=>e.preventDefault());
+$('#doneBtn').onclick=()=>{ document.activeElement?.blur?.(); document.body.classList.remove('typing'); };
 function autoGrow(ta){ const f=()=>{ ta.style.height='auto'; ta.style.height=Math.max(52,ta.scrollHeight)+'px'; }; ta.addEventListener('input',f); setTimeout(f); }
 function move(n){ cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+n); renderDay(); }
 // 週の帯を左右にスワイプすると1週間ずつ動く
