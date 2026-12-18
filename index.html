@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="連用日記">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f7f7f5">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>連用日記</title>
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:light-dark(#f7f7f5,#121212); --paper:light-dark(#ffffff,#1c1c1e); --ink:light-dark(#1d1d1f,#f2f2f2);
+    --sub:light-dark(#8e8e93,#8e8e93); --line:light-dark(#e8e8e6,#2c2c2e); --track:light-dark(#ececea,#2c2c2e);
+    --accent:light-dark(#2f5d8a,#8ab4e8); --soft:light-dark(#eaf1f8,#1f2c3a);
+    --sun:light-dark(#c4473f,#ff8a80); --sat:light-dark(#2f5d8a,#8ab4e8);
+  }
+  *{box-sizing:border-box;min-width:0}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+    -webkit-font-smoothing:antialiased;overflow-x:clip}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  button{font-family:inherit;cursor:pointer;color:inherit}
+
+  header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);
+    backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);
+    border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+  .bar{display:flex;align-items:center;gap:10px;max-width:720px;margin:0 auto;flex-wrap:wrap}
+  .bar h1{font-size:15px;font-weight:600;letter-spacing:.08em;margin:0 auto 0 0;white-space:nowrap}
+  .sync{font-size:12px;color:var(--sub);white-space:nowrap;border:none;background:none;padding:4px 0}
+  .sync.warn{color:var(--sun);text-decoration:underline}
+  .tabs{display:flex;gap:2px;width:100%}
+  .tab{flex:1;white-space:nowrap;border:none;background:none;color:var(--sub);font-size:14px;padding:10px 0 11px;
+    border-bottom:2px solid transparent;min-height:42px}
+  .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+  main{max-width:720px;margin:0 auto;padding:20px 16px 72px}
+  .view{display:none}.view.on{display:block}
+
+  .datenav{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .datenav>button{border:none;background:none;font-size:26px;font-weight:300;color:var(--sub);width:44px;height:44px;border-radius:50%}
+  .datehead{text-align:center;flex:1;position:relative}
+  .md{font-size:40px;font-weight:300;letter-spacing:.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .md small{font-size:15px;font-weight:400;color:var(--sub);margin:0 4px 0 2px}
+  .todaybtn{font-size:13px;border:none;background:var(--track);border-radius:999px;padding:6px 12px;color:var(--ink);margin:8px 2px 0;white-space:nowrap}
+  .picker{font-family:inherit;font-size:16px;min-height:34px;cursor:pointer;color:var(--ink)}
+
+  .card{background:var(--paper);border-radius:16px;padding:16px 18px;margin-bottom:12px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04),0 0 0 1px var(--line)}
+  .card.cur{box-shadow:0 2px 10px rgba(0,0,0,.05),0 0 0 1px var(--line)}
+  .ytitle{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .ytitle b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+  .card.cur .ytitle b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle}
+  .ytitle .wa{font-size:12px;color:var(--sub)}
+  .ytitle .ago{margin-left:auto;font-size:12px;color:var(--sub)}
+  .sun{color:var(--sun)}.sat{color:var(--sat)}
+  .icons{display:flex;gap:2px;flex-wrap:wrap;margin:2px 0 10px}
+  .icons button{border:none;background:none;border-radius:50%;font-size:20px;width:38px;height:38px;padding:0;opacity:.28;filter:grayscale(1);transition:opacity .15s}
+  .icons button.on{opacity:1;filter:none;background:var(--soft)}
+  .icons .sep{width:1px;background:var(--line);margin:8px 6px}
+  textarea{width:100%;min-height:140px;border:none;outline:none;resize:vertical;background:none;
+    line-height:1.85;font-family:inherit;font-size:16px;color:var(--ink);padding:0}
+  textarea::placeholder{color:var(--sub);opacity:.7}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
+  .saved{font-size:12px;color:var(--sub)}
+  .addph{font-size:13px;border:none;background:var(--track);border-radius:999px;padding:7px 14px;color:var(--ink);min-height:34px}
+  .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-top:10px}
+  .photos:empty{display:none}
+  .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--track);display:grid;place-items:center;font-size:11px;color:var(--sub)}
+  .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+  .ph .x{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.5);color:#fff;font-size:14px;line-height:26px;padding:0;z-index:1}
+  .past{white-space:pre-wrap;line-height:1.85;font-size:15px}
+  .past.empty{color:var(--sub);font-size:13px}
+  .past .ic{font-size:16px;margin-right:4px}
+  .editpast{font-size:12px;border:none;background:none;color:var(--accent);padding:8px 0 0}
+  .hint{font-size:12px;color:var(--sub);text-align:center;margin:24px 0}
+
+  .seg{display:flex;background:var(--track);border-radius:10px;padding:3px}
+  .seg button{flex:1;border:none;background:none;padding:7px 0;font-size:14px;border-radius:8px;min-height:36px;color:var(--sub)}
+  .seg button.on{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .lnav,.calnav{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px}
+  .lnav button,.calnav button{border:none;background:none;font-size:24px;font-weight:300;color:var(--sub);width:44px;height:44px;border-radius:50%}
+  .lnav b,.calnav b{font-size:18px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+  .lsum{font-size:12px;color:var(--sub);text-align:center;margin-bottom:14px}
+  .ldt{display:flex;align-items:baseline;gap:8px;margin-bottom:4px;cursor:pointer}
+  .ldt b{font-size:15px;font-weight:600}
+  .ldt .ic{font-size:15px}
+  .ldt .go{margin-left:auto;font-size:12px;color:var(--sub)}
+  .lmon{font-size:13px;font-weight:600;color:var(--sub);letter-spacing:.05em;margin:22px 0 8px 4px}
+  .photos.sm{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:6px}
+  .cal .h{text-align:center;font-size:12px;color:var(--sub);padding:6px 0}
+  .cal .d{border-radius:12px;min-height:60px;padding:6px 0 4px;font-size:15px;cursor:pointer;position:relative;text-align:center;font-variant-numeric:tabular-nums}
+  .cal .d.blank{cursor:default}
+  .cal .d.today>span:first-child{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg)}
+  .cal .d .ic{font-size:12px;display:block;margin-top:2px}
+  .cal .d .dot{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .stats{font-size:12px;color:var(--sub);margin-top:14px;text-align:center}
+
+  .search,.field{width:100%;font-size:16px;padding:12px 16px;border:none;border-radius:12px;background:var(--track);color:var(--ink);font-family:inherit;outline:none}
+  .hit{cursor:pointer}
+  .hit .dt{font-size:12px;color:var(--sub);margin-bottom:4px}
+  mark{background:light-dark(#fff1b8,#5c4a00);color:inherit;border-radius:3px;padding:0 1px}
+
+  .set h3{font-size:15px;font-weight:600;margin:0 0 6px}
+  .set p{font-size:13px;color:var(--sub);line-height:1.75;margin:4px 0 12px}
+  .set .stat{font-size:14px;color:var(--ink);margin:0 0 10px}
+  .btn{border:none;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;font-size:14px;margin:2px 4px 4px 0;min-height:40px}
+  .btn.ghost{background:var(--track);color:var(--ink)}
+  select{font-family:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:none;background:var(--track);color:var(--ink)}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+  .toast.on{opacity:.95}
+  .lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;place-items:center;z-index:20;padding:16px}
+  .lb.on{display:grid}
+  .lb img{max-width:100%;max-height:100%;border-radius:8px}
+
+  /* ロック画面 */
+  .lock{position:fixed;inset:0;z-index:25;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
+  body.locked .lock{display:flex}
+  body.locked header, body.locked main{visibility:hidden}
+  .lock .t{font-size:22px;font-weight:600;letter-spacing:.12em}
+  .lock .s{font-size:13px;color:var(--sub)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){.toast,.icons button{transition:none}}
+</style>
+</head>
+<body>
+<div class="lock" id="lock">
+  <div class="t">連用日記</div>
+  <div class="s">ロックされています</div>
+  <button class="btn" id="unlockBtn">Face ID で開く</button>
+</div>
+
+<header>
+  <div class="bar">
+    <h1>連用日記</h1>
+    <button class="sync" id="sync"></button>
+    <nav class="tabs">
+      <button class="tab on" data-v="day">日記</button>
+      <button class="tab" data-v="list">一覧</button>
+      <button class="tab" data-v="cal">暦</button>
+      <button class="tab" data-v="find">検索</button>
+      <button class="tab" data-v="set" aria-label="設定">⚙</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="view on" id="v-day">
+    <div class="datenav">
+      <button id="prev" aria-label="前の日">‹</button>
+      <div class="datehead">
+        <div class="md" id="mdLabel"></div>
+        <input type="date" class="todaybtn picker" id="picker" aria-label="日付をえらぶ">
+        <button class="todaybtn" id="todayBtn">今日へ</button>
+      </div>
+      <button id="next" aria-label="次の日">›</button>
+    </div>
+    <div id="years"></div>
+    <div class="hint">左右にスワイプでも日付を移動できます</div>
+  </section>
+
+  <section class="view" id="v-list">
+    <div class="seg" id="seg">
+      <button data-m="year">年</button><button data-m="month" class="on">月</button><button data-m="week">週</button>
+    </div>
+    <div class="lnav">
+      <button id="lPrev" aria-label="前へ">‹</button><b id="lLabel"></b><button id="lNext" aria-label="次へ">›</button>
+    </div>
+    <div class="lsum" id="lSum"></div>
+    <div id="lBody"></div>
+  </section>
+
+  <section class="view" id="v-cal">
+    <div class="calnav">
+      <button id="cPrev" aria-label="前の月">‹</button><b id="cLabel"></b><button id="cNext" aria-label="次の月">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="view" id="v-find">
+    <input class="search" id="q" placeholder="ことばで探す（例：運動会、雪）">
+    <div id="hits" style="margin-top:12px"></div>
+  </section>
+
+  <section class="view set" id="v-set">
+    <div class="card">
+      <h3>Googleドライブ</h3>
+      <div class="stat" id="gStat"></div>
+      <p>日記と写真を、あなたのGoogleドライブの「連用日記」フォルダに保存します。PCとiPhoneで同じGoogleアカウントにつなぐと、同じ日記が見られます。</p>
+      <button class="btn" id="gConnect">Googleにつなぐ</button>
+      <button class="btn ghost" id="gSyncNow">今すぐ同期</button>
+      <button class="btn ghost" id="gDisconnect">この端末の接続を切る</button>
+      <div id="cidBox" style="margin-top:12px">
+        <p>GoogleのクライアントID（初回だけ設定）</p>
+        <input class="field" id="cidInput" placeholder="xxxxxxxx.apps.googleusercontent.com" autocomplete="off">
+        <button class="btn ghost" id="cidSave" style="margin-top:8px">保存</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Face ID ロック</h3>
+      <div class="stat" id="fStat"></div>
+      <p>開くたびに Face ID（PCでは Windows Hello）で本人確認します。この設定は端末ごとです。iPhoneとPCでそれぞれオンにしてください。</p>
+      <button class="btn" id="fOn">Face ID ロックをオンにする</button>
+      <button class="btn ghost" id="fOff">オフにする</button>
+    </div>
+    <div class="card">
+      <h3>何年分を並べるか</h3>
+      <p>日記ページで、選んだ年を含めて何年分の欄を並べるかを選びます。書いていない年も欄が出ます。</p>
+      <select id="spanSel">
+        <option value="3">3年</option><option value="5">5年</option><option value="10">10年</option>
+      </select>
+    </div>
+    <div class="card">
+      <h3>バックアップ</h3>
+      <p>文章・天気・気分をファイルに書き出せます（写真はGoogleドライブの「連用日記」フォルダに入っています）。claude.ai版の連用日記で書き出したファイルも読み込めます。</p>
+      <button class="btn" id="exportBtn">書き出す</button>
+      <button class="btn ghost" id="importBtn">読み込む</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="btn ghost" id="txtBtn">テキストで書き出す</button>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div class="lb" id="lb"><img id="lbImg" alt="写真"></div>
+<input type="file" id="photoFile" accept="image/*" multiple hidden>
+
+<script>
+{
+/* ===== 設定 ===== */
+const CLIENT_ID_BUILTIN = '';   // ← GoogleのクライアントIDをここに入れると、端末ごとの入力が不要になります
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const FOLDER_NAME = '連用日記', FILE_NAME = 'diary.json';
+const K = { data:'renyou-data', set:'renyou-settings', tok:'renyou-token', conn:'renyou-connected', cid:'renyou-client-id',
+            folder:'renyou-folder', file:'renyou-file', face:'renyou-faceid', state:'renyou-oauth-state', unlocked:'renyou-unlocked' };
+
+const WEATHER=['☀️','⛅','☁️','☔','❄️'];
+const MOOD=['😊','🙂','😐','😢','😠'];
+const WD=['日','月','火','水','木','金','土'];
+const $=s=>document.querySelector(s);
+const LS={ get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
+           set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }, del(k){ try{ localStorage.removeItem(k) }catch(e){} } };
+const SS={ get(k){ try{ return sessionStorage.getItem(k) }catch(e){ return null } },
+           set(k,v){ try{ sessionStorage.setItem(k,v) }catch(e){} }, del(k){ try{ sessionStorage.removeItem(k) }catch(e){} } };
+
+let data={}; try{ data=JSON.parse(LS.get(K.data)||'{}') }catch(e){}
+let settings={span:5}; try{ Object.assign(settings,JSON.parse(LS.get(K.set)||'{}')) }catch(e){}
+let cur=today(), calY, calM, lMode='month', lAnchor=null, needRender=false;
+const clientId=()=>CLIENT_ID_BUILTIN || LS.get(K.cid) || '';
+
+/* ===== 共通 ===== */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+function keyOf(d){ return ymd(d.getFullYear(),d.getMonth()+1,d.getDate()); }
+function today(){ const t=new Date(); t.setHours(0,0,0,0); return t; }
+function wareki(y){
+  if(y>=2019) return '令和'+(y-2018===1?'元':y-2018)+'年';
+  if(y>=1989) return '平成'+(y-1988===1?'元':y-1988)+'年';
+  return '昭和'+(y-1925)+'年';
+}
+function isLeap(y){ return (y%4===0&&y%100!==0)||y%400===0; }
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function hasContent(e){ return !!(e && ((e.t&&e.t.trim())||e.w||e.m||(e.p&&e.p.length))); }
+function entry(k){ return data[k]||(data[k]={}); }
+function saveLocal(){ LS.set(K.data,JSON.stringify(data)); }
+// 空になった日も {u} を残す（ほかの端末へ「消した」ことを伝えるため）
+function touch(k){ const e=entry(k); e.u=Date.now(); if(!hasContent(e)) data[k]={u:e.u}; saveLocal(); scheduleSync(); }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2400); }
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+/* ===== Google ログイン（リダイレクト方式：iPhoneのホーム画面アプリでも動く） ===== */
+let authError='';
+function readRedirect(){
+  const h=location.hash;
+  if(!/access_token=|error=/.test(h)) return;
+  const p=new URLSearchParams(h.slice(1));
+  history.replaceState(null,'',location.pathname+location.search);
+  const st=SS.get(K.state); SS.del(K.state);
+  if(p.get('state')!==st){ authError='state'; return; }
+  if(p.get('access_token')){
+    LS.set(K.tok,JSON.stringify({v:p.get('access_token'),exp:Date.now()+(+p.get('expires_in')||3600)*1000}));
+    LS.set(K.conn,'1');
+  }else authError=p.get('error')||'error';
+}
+function token(){ try{ const t=JSON.parse(LS.get(K.tok)); if(t&&t.exp>Date.now()+60000) return t.v; }catch(e){} return null; }
+function signIn(silent){
+  if(!clientId()){ show('set'); toast('先にGoogleのクライアントIDを設定してください'); return; }
+  if(location.protocol!=='https:' && location.hostname!=='localhost'){ toast('Googleにつなぐには、公開したページ（https）で開いてください'); return; }
+  const st=b64(rnd(12)).replace(/[^a-zA-Z0-9]/g,''); SS.set(K.state,st);
+  saveLocal();
+  // https://ユーザー名.github.io/renyou-nikki/ の形にそろえる（index.html 付きで開いても同じ）
+  const redirect=location.origin+location.pathname.replace(/index\.html$/,'');
+  const q=new URLSearchParams({client_id:clientId(),redirect_uri:redirect,response_type:'token',
+    scope:SCOPE,include_granted_scopes:'true',state:st});
+  if(silent) q.set('prompt','none');
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q;
+}
+
+/* ===== Google ドライブ ===== */
+async function api(url,opt={}){
+  const t=token(); if(!t) throw {auth:true};
+  const r=await fetch(url.startsWith('http')?url:'https://www.googleapis.com/drive/v3/'+url,
+    {...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401){ LS.del(K.tok); throw {auth:true}; }
+  if(r.status===404) throw {notFound:true};
+  if(!r.ok) throw new Error('drive '+r.status);
+  return r;
+}
+async function findOne(q){
+  const r=await api('files?spaces=drive&fields=files(id)&q='+encodeURIComponent(q));
+  return (await r.json()).files?.[0]?.id||null;
+}
+async function upload(meta,blob){
+  const fd=new FormData();
+  fd.append('metadata',new Blob([JSON.stringify(meta)],{type:'application/json'}));
+  fd.append('file',blob);
+  const r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd});
+  return (await r.json()).id;
+}
+async function folderId(){
+  let id=LS.get(K.folder); if(id) return id;
+  id=await findOne(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  if(!id){
+    const r=await api('files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:FOLDER_NAME,mimeType:'application/vnd.google-apps.folder'})});
+    id=(await r.json()).id;
+  }
+  LS.set(K.folder,id); return id;
+}
+async function fileId(){
+  let id=LS.get(K.file); if(id) return id;
+  const f=await folderId();
+  id=await findOne(`name='${FILE_NAME}' and '${f}' in parents and trashed=false`);
+  if(!id) id=await upload({name:FILE_NAME,parents:[f],mimeType:'application/json'},new Blob(['{"app":"renyou-nikki","v":2,"data":{}}'],{type:'application/json'}));
+  LS.set(K.file,id); return id;
+}
+
+let syncing=false, again=false, syncTimer=null, state='';
+function setSync(s){
+  state=s;
+  const el=$('#sync');
+  const txt={off:'未接続',busy:'同期中…',ok:'☁ 保存済み',auth:'⚠ つなぎ直す',err:'⚠ 未同期',wait:'…'}[s]||'';
+  el.textContent=txt; el.classList.toggle('warn',s==='auth'||s==='err');
+  $('#gStat').textContent= !clientId()?'未設定（クライアントIDが必要です）'
+    : s==='off'?'この端末はまだつながっていません'
+    : s==='auth'?'接続の期限が切れました。「Googleにつなぐ」を押してください'
+    : s==='err'?'同期できませんでした（通信を確認してください）。日記はこの端末に残っています'
+    : 'つながっています';
+  $('#cidBox').style.display=CLIENT_ID_BUILTIN?'none':'';
+}
+$('#sync').onclick=()=>{ if(state==='off'||state==='auth') signIn(false); else if(state==='err') sync(); };
+function scheduleSync(){ clearTimeout(syncTimer); syncTimer=setTimeout(sync,1500); }
+
+async function sync(){
+  if(!clientId()||!LS.get(K.conn)){ setSync('off'); return; }
+  if(!token()){ setSync('auth'); return; }
+  if(syncing){ again=true; return; }
+  syncing=true; setSync('busy');
+  try{
+    let id=await fileId(), remote;
+    try{ remote=await (await api('files/'+id+'?alt=media')).json(); }
+    catch(e){ if(e.notFound){ LS.del(K.file); LS.del(K.folder); id=await fileId(); remote={data:{}}; } else throw e; }
+    const rd=(remote&&remote.data)||{};
+    let gotNew=false, needUp=false;
+    for(const k in rd){ if(!data[k]||(rd[k].u||0)>(data[k].u||0)){ data[k]=rd[k]; gotNew=true; } }
+    for(const k in data){ if(!rd[k]||(data[k].u||0)>(rd[k].u||0)) needUp=true; }
+    saveLocal();
+    if(needUp){
+      await api('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',
+        {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({app:'renyou-nikki',v:2,data})});
+    }
+    setSync('ok');
+    if(gotNew) renderSoft();
+  }catch(e){ setSync(e&&e.auth?'auth':'err'); }
+  syncing=false;
+  if(again){ again=false; sync(); }
+}
+
+/* ===== 写真 ===== */
+const photoCache={};
+async function photoURL(id){
+  if(photoCache[id]) return photoCache[id];
+  const p=(async()=>{
+    let cache=null; try{ cache=await caches.open('renyou-photos'); }catch(e){}
+    const key='https://photo.local/'+id;
+    let res=cache&&await cache.match(key);
+    if(!res){ const r=await api('files/'+id+'?alt=media'); const b=await r.blob(); if(cache) cache.put(key,new Response(b)).catch(()=>{}); return URL.createObjectURL(b); }
+    return URL.createObjectURL(await res.blob());
+  })();
+  photoCache[id]=p; p.catch(()=>delete photoCache[id]);
+  return p;
+}
+async function shrink(file){
+  try{
+    const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+    const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas'); c.width=Math.round(bmp.width*s); c.height=Math.round(bmp.height*s);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.85));
+  }catch(e){ return file; }
+}
+function photoGrid(k,e,editable){
+  const g=document.createElement('div'); g.className='photos';
+  (e.p||[]).forEach(id=>{
+    const c=document.createElement('div'); c.className='ph'; c.textContent='読み込み中';
+    photoURL(id).then(u=>{
+      const im=document.createElement('img'); im.src=u; im.alt='写真';
+      im.onclick=()=>{ $('#lbImg').src=u; $('#lb').classList.add('on'); };
+      c.textContent=''; c.prepend(im);
+      if(x) c.appendChild(x);
+    }).catch(err=>{ c.textContent= err&&err.auth?'Googleにつなぐと表示':'表示できません'; if(x) c.appendChild(x); });
+    let x=null;
+    if(editable){
+      x=document.createElement('button'); x.className='x'; x.textContent='×'; x.setAttribute('aria-label','写真を外す');
+      x.onclick=()=>removePhoto(k,id,x);
+      c.appendChild(x);
+    }
+    g.appendChild(c);
+  });
+  return g;
+}
+$('#photoFile').onchange=async ev=>{
+  const k=ev.target.dataset.k, files=[...ev.target.files]; ev.target.value='';
+  if(!k||!files.length) return;
+  const g=document.getElementById('ph-'+k);
+  for(const [i,f] of files.entries()){
+    const ph=document.createElement('div'); ph.className='ph'; ph.textContent='送信中…'; g&&g.appendChild(ph);
+    try{
+      const blob=await shrink(f);
+      const id=await upload({name:`${k}_${Date.now()}_${i}.jpg`,parents:[await folderId()],mimeType:blob.type||'image/jpeg'},blob);
+      const en=entry(k); en.p=[...(en.p||[]),id]; touch(k);
+    }catch(err){ toast(err&&err.auth?'Googleの接続が切れています。つなぎ直してください':'写真を保存できませんでした'); }
+    ph.remove();
+  }
+  renderDay();
+};
+async function removePhoto(k,id,btn){
+  if(btn.dataset.ok!=='1'){ btn.dataset.ok='1'; btn.textContent='消'; btn.style.background='#c0392b'; toast('もう一度押すと写真を外します');
+    setTimeout(()=>{ btn.dataset.ok=''; btn.textContent='×'; btn.style.background=''; },3000); return; }
+  const en=entry(k); en.p=(en.p||[]).filter(x=>x!==id); if(!en.p.length) delete en.p; touch(k); renderDay();
+  // ドライブ上はゴミ箱へ（30日間は戻せる）
+  api('files/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})}).catch(()=>{});
+  toast('写真を外しました');
+}
+$('#lb').onclick=()=>$('#lb').classList.remove('on');
+
+/* ===== 描画の更新 ===== */
+function renderSoft(){
+  if(document.activeElement && document.activeElement.tagName==='TEXTAREA'){ needRender=true; return; }
+  refresh();
+}
+function refresh(){
+  const v=document.querySelector('.view.on').id;
+  if(v==='v-day') renderDay(); else if(v==='v-list') renderList(); else if(v==='v-cal') renderCal(); else if(v==='v-find') runSearch();
+}
+
+/* ===== 日記 ===== */
+function renderDay(){
+  needRender=false;
+  const m=cur.getMonth()+1, d=cur.getDate(), Y=cur.getFullYear();
+  $('#mdLabel').innerHTML=`${m}<small>月</small>${d}<small>日</small>`;
+  $('#picker').value=keyOf(cur);
+  const years=new Set();
+  for(let i=0;i<settings.span;i++) years.add(Y-i);
+  const suffix=`-${pad(m)}-${pad(d)}`;
+  Object.keys(data).forEach(k=>{ if(k.endsWith(suffix)&&hasContent(data[k])) years.add(+k.slice(0,4)); });
+  const list=[...years].filter(y=>!(m===2&&d===29&&!isLeap(y))).sort((a,b)=>b-a);
+  const box=$('#years'); box.innerHTML='';
+  list.forEach(y=>box.appendChild(yearCard(y,m,d,Y)));
+}
+function yearCard(y,m,d,selY){
+  const k=ymd(y,m,d), e=data[k]||{};
+  const dt=new Date(y,m-1,d), wd=dt.getDay();
+  const editable=y===selY;
+  const diff=today().getFullYear()-y;
+  const card=document.createElement('div');
+  card.className='card'+(editable?' cur':'');
+  const ago= k===keyOf(today())?'今日': diff===0?'今年': diff>0? diff+'年前' : (-diff)+'年後';
+  card.innerHTML=`<div class="ytitle"><b>${y}年</b><span class="wa">${wareki(y)}</span>
+    <span class="${wd===0?'sun':wd===6?'sat':''}">（${WD[wd]}）</span><span class="ago">${ago}</span></div>`;
+  if(dt>today()){ card.insertAdjacentHTML('beforeend','<div class="past empty">まだ先の日です</div>'); return card; }
+  if(editable){
+    const ic=document.createElement('div'); ic.className='icons';
+    const mk=(arr,field)=>arr.forEach(s=>{
+      const b=document.createElement('button'); b.textContent=s; if(e[field]===s) b.classList.add('on');
+      b.onclick=()=>{ const en=entry(k); en[field]=en[field]===s?'':s; touch(k); renderDay(); };
+      ic.appendChild(b);
+    });
+    mk(WEATHER,'w'); const sp=document.createElement('span'); sp.className='sep'; ic.appendChild(sp); mk(MOOD,'m');
+    card.appendChild(ic);
+    const ta=document.createElement('textarea'); ta.value=e.t||''; ta.placeholder='今日のできごと…';
+    const st=document.createElement('span'); st.className='saved';
+    if(e.u&&hasContent(e)) st.textContent='保存済み '+new Date(e.u).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    let h; ta.oninput=()=>{ st.textContent='…'; clearTimeout(h); h=setTimeout(()=>{ entry(k).t=ta.value; touch(k); st.textContent='保存しました'; },500); };
+    ta.onblur=()=>{ clearTimeout(h); if((data[k]?.t||'')!==ta.value){ entry(k).t=ta.value; touch(k); } if(needRender) setTimeout(()=>{ if(document.activeElement?.tagName!=='TEXTAREA') refresh(); },0); };
+    card.appendChild(ta);
+    const row=document.createElement('div'); row.className='row';
+    const add=document.createElement('button'); add.className='addph'; add.textContent='📷 写真を追加';
+    add.onclick=()=>{
+      if(!token()){ toast('写真を載せるには、Googleにつないでください'); return; }
+      const f=$('#photoFile'); f.dataset.k=k; f.click();
+    };
+    row.appendChild(add); row.appendChild(st); card.appendChild(row);
+    const g=photoGrid(k,e,true); g.id='ph-'+k; card.appendChild(g);
+    autoGrow(ta);
+  }else{
+    const p=document.createElement('div');
+    if(hasContent(e)){
+      p.className='past';
+      p.innerHTML=(e.w||e.m?`<span class="ic">${esc(e.w||'')}${esc(e.m||'')}</span><br>`:'')+esc(e.t||'');
+    }else{ p.className='past empty'; p.textContent='（記録なし）'; }
+    card.appendChild(p);
+    card.appendChild(photoGrid(k,e,false));
+    const b=document.createElement('button'); b.className='editpast'; b.textContent=hasContent(e)?'この日を書き直す':'あとから書く';
+    b.onclick=()=>{ cur=new Date(y,m-1,d); renderDay(); window.scrollTo({top:0,behavior:'smooth'}); };
+    card.appendChild(b);
+  }
+  return card;
+}
+function autoGrow(ta){ const f=()=>{ ta.style.height='auto'; ta.style.height=Math.max(140,ta.scrollHeight)+'px'; }; ta.addEventListener('input',f); setTimeout(f); }
+function move(n){ cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+n); renderDay(); }
+$('#prev').onclick=()=>move(-1);
+$('#next').onclick=()=>move(1);
+$('#todayBtn').onclick=()=>{ cur=today(); renderDay(); };
+$('#picker').onchange=e=>{ if(e.target.value){ const [y,m,d]=e.target.value.split('-').map(Number); cur=new Date(y,m-1,d); renderDay(); } };
+let sx=null,sy=null;
+$('#v-day').addEventListener('touchstart',e=>{ if(e.target.tagName==='TEXTAREA') return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+$('#v-day').addEventListener('touchend',e=>{ if(sx==null) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5) move(dx<0?1:-1); sx=null; });
+
+/* ===== 一覧（年・月・週）：書いた日だけ ===== */
+function lRange(){
+  const a=lAnchor, y=a.getFullYear(), m=a.getMonth();
+  if(lMode==='year') return [new Date(y,0,1), new Date(y,11,31), `${y}年（${wareki(y)}）`];
+  if(lMode==='month') return [new Date(y,m,1), new Date(y,m+1,0), `${y}年 ${m+1}月`];
+  const s=new Date(y,m,a.getDate()-a.getDay()), e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+6);
+  return [s,e,`${s.getMonth()+1}月${s.getDate()}日 〜 ${e.getMonth()+1}月${e.getDate()}日`];
+}
+function lShift(n){
+  const a=lAnchor;
+  lAnchor= lMode==='year'? new Date(a.getFullYear()+n,0,1)
+         : lMode==='month'? new Date(a.getFullYear(),a.getMonth()+n,1)
+         : new Date(a.getFullYear(),a.getMonth(),a.getDate()+7*n);
+  renderList();
+}
+function renderList(){
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===lMode));
+  const [s,e,label]=lRange(); $('#lLabel').textContent=label;
+  const box=$('#lBody'); box.innerHTML='';
+  let n=0, lastMon=-1;
+  for(let d=new Date(s); d<=e; d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){
+    const k=keyOf(d), en=data[k];
+    if(!hasContent(en)) continue;
+    n++;
+    if(lMode==='year' && d.getMonth()!==lastMon){ lastMon=d.getMonth(); box.insertAdjacentHTML('beforeend',`<div class="lmon">${lastMon+1}月</div>`); }
+    const wd=d.getDay(), c=document.createElement('div'); c.className='card';
+    const dd=new Date(d);
+    c.innerHTML=`<div class="ldt"><b class="${wd===0?'sun':wd===6?'sat':''}">${d.getMonth()+1}月${d.getDate()}日（${WD[wd]}）</b>`+
+      `<span class="ic">${esc(en.w||'')}${esc(en.m||'')}</span><span class="go">開く ›</span></div>`;
+    c.querySelector('.ldt').onclick=()=>{ cur=dd; show('day'); };
+    const p=document.createElement('div'); p.className='past'; p.textContent=en.t||''; c.appendChild(p);
+    if(en.p&&en.p.length){ const g=photoGrid(k,en,false); g.classList.add('sm'); c.appendChild(g); }
+    box.appendChild(c);
+  }
+  $('#lSum').textContent=`${Math.round((e-s)/864e5)+1}日のうち ${n}日 書きました`;
+  if(!n) box.innerHTML='<div class="hint">この期間の記録はありません</div>';
+}
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{ lMode=b.dataset.m; renderList(); });
+$('#lPrev').onclick=()=>lShift(-1);
+$('#lNext').onclick=()=>lShift(1);
+
+/* ===== 暦 ===== */
+function renderCal(){
+  $('#cLabel').textContent=`${calY}年 ${calM+1}月`;
+  const g=$('#cal'); g.innerHTML='';
+  WD.forEach((w,i)=>g.insertAdjacentHTML('beforeend',`<div class="h ${i===0?'sun':i===6?'sat':''}">${w}</div>`));
+  const first=new Date(calY,calM,1).getDay(), days=new Date(calY,calM+1,0).getDate();
+  for(let i=0;i<first;i++) g.insertAdjacentHTML('beforeend','<div class="d blank"></div>');
+  let cnt=0;
+  for(let d=1;d<=days;d++){
+    const k=ymd(calY,calM+1,d), e=data[k], wd=(first+d-1)%7;
+    const el=document.createElement('div'); el.className='d'+(k===keyOf(today())?' today':'');
+    el.innerHTML=`<span class="${wd===0?'sun':wd===6?'sat':''}">${d}</span>`+
+      (hasContent(e)?`<span class="ic">${esc(e.w||'')}${esc(e.m||'')}${e.p&&e.p.length?'📷':''}</span>${e.t&&e.t.trim()?'<span class="dot"></span>':''}`:'');
+    if(hasContent(e)) cnt++;
+    el.onclick=()=>{ cur=new Date(calY,calM,d); show('day'); };
+    g.appendChild(el);
+  }
+  const keys=Object.keys(data).filter(k=>hasContent(data[k]));
+  $('#stats').textContent=`この月 ${cnt}日／${calY}年 ${keys.filter(k=>k.startsWith(calY+'-')).length}日／これまで合計 ${keys.length}日 書きました`;
+}
+$('#cPrev').onclick=()=>{ calM--; if(calM<0){calM=11;calY--;} renderCal(); };
+$('#cNext').onclick=()=>{ calM++; if(calM>11){calM=0;calY++;} renderCal(); };
+
+/* ===== 検索 ===== */
+function runSearch(){
+  const q=$('#q').value.trim(), box=$('#hits'); box.innerHTML='';
+  if(!q) return;
+  const keys=Object.keys(data).filter(k=>(data[k].t||'').includes(q)).sort().reverse();
+  if(!keys.length){ box.innerHTML='<div class="hint">見つかりませんでした</div>'; return; }
+  box.insertAdjacentHTML('beforeend',`<div class="hint" style="margin:0 0 8px">${keys.length}件</div>`);
+  const eq=esc(q);
+  keys.slice(0,200).forEach(k=>{
+    const [y,m,d]=k.split('-').map(Number), e=data[k], wd=new Date(y,m-1,d).getDay();
+    const el=document.createElement('div'); el.className='card hit';
+    el.innerHTML=`<div class="dt">${y}年${m}月${d}日（${WD[wd]}） ${esc(e.w||'')}${esc(e.m||'')}</div><div class="past">${esc(e.t).split(eq).join('<mark>'+eq+'</mark>')}</div>`;
+    el.onclick=()=>{ cur=new Date(y,m-1,d); show('day'); };
+    box.appendChild(el);
+  });
+}
+$('#q').oninput=runSearch;
+
+/* ===== 設定 ===== */
+$('#spanSel').value=settings.span;
+$('#spanSel').onchange=e=>{ settings.span=+e.target.value; LS.set(K.set,JSON.stringify(settings)); toast(settings.span+'年分を並べます'); };
+$('#cidInput').value=LS.get(K.cid)||'';
+$('#cidSave').onclick=()=>{ const v=$('#cidInput').value.trim(); if(!/\.apps\.googleusercontent\.com$/.test(v)){ toast('クライアントIDの形が違うようです'); return; } LS.set(K.cid,v); setSync(state||'off'); toast('保存しました。「Googleにつなぐ」を押してください'); };
+$('#gConnect').onclick=()=>signIn(false);
+$('#gSyncNow').onclick=()=>sync();
+$('#gDisconnect').onclick=()=>{ LS.del(K.tok); LS.del(K.conn); setSync('off'); toast('この端末の接続を切りました（日記はドライブに残っています）'); };
+
+function download(name,text,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+$('#exportBtn').onclick=()=>{ download(`連用日記_${keyOf(today())}.json`,JSON.stringify({app:'renyou-nikki',v:2,data},null,1),'application/json'); toast('書き出しました'); };
+$('#txtBtn').onclick=()=>{
+  const out=Object.keys(data).sort().filter(k=>hasContent(data[k])).map(k=>{ const [y,m,d]=k.split('-').map(Number), e=data[k];
+    return `■ ${y}年${m}月${d}日（${WD[new Date(y,m-1,d).getDay()]}） ${e.w||''}${e.m||''}\n${e.t||''}\n`; }).join('\n');
+  download(`連用日記_${keyOf(today())}.txt`,out,'text/plain');
+};
+$('#importBtn').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const j=JSON.parse(await f.text()); const inc=j.data||j; const own=j.app==='renyou-nikki'&&j.v===2; let n=0,skip=0;
+    for(const k in inc){
+      if(!/^\d{4}-\d\d-\d\d$/.test(k)||!inc[k]||typeof inc[k]!=='object') continue;
+      const v=inc[k], o={};
+      if(typeof v.t==='string') o.t=v.t; if(v.w) o.w=String(v.w); if(v.m) o.m=String(v.m);
+      if(own&&Array.isArray(v.p)) o.p=v.p.map(String);       // claude.ai版の写真は移せないため外す
+      o.u=v.u||Date.now();
+      if(!hasContent(o)) continue;
+      if(!data[k]||o.u>(data[k].u||0)){ data[k]=o; n++; } else skip++;
+    }
+    saveLocal(); scheduleSync(); refresh();
+    toast(`${n}日分を読み込みました`+(skip?`（${skip}日は手元が新しいので据え置き）`:''));
+  }catch(err){ toast('読み込めませんでした。連用日記で書き出したファイルを選んでください'); }
+};
+
+/* ===== Face ID ロック（WebAuthn） ===== */
+const faceId=()=>LS.get(K.face);
+function setFaceStat(){ $('#fStat').textContent=faceId()?'オン（この端末）':'オフ'; $('#fOn').style.display=faceId()?'none':''; $('#fOff').style.display=faceId()?'':'none'; }
+async function verify(){
+  await navigator.credentials.get({publicKey:{challenge:rnd(32),timeout:60000,userVerification:'required',
+    allowCredentials:[{type:'public-key',id:unb64(faceId()),transports:['internal','hybrid']}]}});
+}
+$('#fOn').onclick=async()=>{
+  try{
+    if(!window.PublicKeyCredential || !(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())){ toast('この端末・ブラウザでは使えません'); return; }
+    const c=await navigator.credentials.create({publicKey:{
+      challenge:rnd(32), rp:{name:'連用日記'}, user:{id:rnd(16),name:'renyou-nikki',displayName:'連用日記'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},
+      timeout:60000, attestation:'none'}});
+    LS.set(K.face,b64(c.rawId)); setFaceStat(); toast('Face ID ロックをオンにしました');
+  }catch(e){ toast(location.protocol==='https:'?'オンにできませんでした':'Face ID は公開したページ（https）でだけ使えます'); }
+};
+$('#fOff').onclick=async()=>{
+  try{ await verify(); LS.del(K.face); setFaceStat(); toast('Face ID ロックをオフにしました'); }
+  catch(e){ toast('本人確認ができなかったので、オンのままです'); }
+};
+function lockNow(){ if(faceId()){ document.body.classList.add('locked'); } }
+$('#unlockBtn').onclick=async()=>{
+  try{ await verify(); SS.set(K.unlocked,String(Date.now())); document.body.classList.remove('locked'); afterUnlock(); }
+  catch(e){ toast('本人確認ができませんでした'); }
+};
+// 1分以上ほかのアプリに切り替えていたら、もう一度ロック
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ hiddenAt=Date.now(); document.activeElement?.blur?.(); saveLocal(); return; }
+  if(faceId() && hiddenAt && Date.now()-hiddenAt>60000){ SS.del(K.unlocked); lockNow(); }
+  else if(!document.body.classList.contains('locked')){
+    if(LS.get(K.conn) && clientId() && !token() && !authError) signIn(true);   // 期限切れなら戻ってきたときにつなぎ直す
+    else sync();
+  }
+});
+
+/* ===== タブ ===== */
+function show(v){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  if(v==='day') renderDay();
+  if(v==='list'){ lAnchor=new Date(cur); renderList(); }
+  if(v==='cal'){ calY=cur.getFullYear(); calM=cur.getMonth(); renderCal(); }
+  if(v==='find'){ runSearch(); setTimeout(()=>$('#q').focus(),50); }
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.v));
+
+/* ===== 起動 ===== */
+let started=false;
+function afterUnlock(){
+  if(started){ sync(); return; }
+  started=true;
+  renderDay();
+  if(authError==='interaction_required'||authError==='login_required'||authError==='consent_required'){ setSync('auth'); return; }
+  if(authError==='access_denied'){ toast('Googleへの接続が許可されませんでした'); setSync('off'); return; }
+  if(authError){ setSync('auth'); return; }   // 自動のつなぎ直しをくり返さない
+  if(LS.get(K.conn) && clientId() && !token()){ signIn(true); return; }   // 期限切れ → 自動でつなぎ直す
+  sync();
+  setInterval(()=>{ if(!document.hidden && !document.body.classList.contains('locked')) sync(); },120000);
+}
+readRedirect();
+setSync(LS.get(K.conn)?'wait':'off');
+setFaceStat();
+const recent=+(SS.get(K.unlocked)||0);
+if(faceId() && Date.now()-recent>120000) lockNow(); else afterUnlock();
+}
+</script>
+</body>
+</html>
