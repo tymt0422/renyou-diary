@@ -40,13 +40,16 @@
   main{max-width:720px;margin:0 auto;padding:20px 16px 72px}
   .view{display:none}.view.on{display:block}
 
-  .datenav{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-  .datenav>button{border:none;background:none;font-size:26px;font-weight:300;color:var(--sub);width:44px;height:44px;border-radius:50%}
-  .datehead{text-align:center;flex:1;position:relative}
-  .md{font-size:40px;font-weight:300;letter-spacing:.02em;line-height:1.1;font-variant-numeric:tabular-nums}
-  .md small{font-size:15px;font-weight:400;color:var(--sub);margin:0 4px 0 2px}
-  .todaybtn{font-size:13px;border:none;background:var(--track);border-radius:999px;padding:6px 12px;color:var(--ink);margin:8px 2px 0;white-space:nowrap}
-  .picker{font-family:inherit;font-size:16px;min-height:34px;cursor:pointer;color:var(--ink)}
+  /* 日付バー：見出しの下に固定（日記タブのときだけ） */
+  .dbar{display:none;width:100%;align-items:center;gap:2px;padding:4px 0 6px;border-top:1px solid var(--line)}
+  body.vday .dbar{display:flex}
+  .dbar .arw{border:none;background:none;font-size:26px;font-weight:300;color:var(--sub);width:44px;height:44px;border-radius:50%;flex:none}
+  .dlabel{flex:1;position:relative;text-align:center;font-size:20px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;cursor:pointer;padding:4px 0}
+  .dlabel small{font-size:12px;font-weight:400;color:var(--sub);display:block;letter-spacing:.04em}
+  .dlabel .cv{font-size:11px;color:var(--sub);margin-left:4px;font-weight:400}
+  .dlabel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;border:none;padding:0;margin:0}
+  .todaybtn{font-size:13px;border:none;background:var(--track);border-radius:999px;padding:6px 12px;color:var(--ink);white-space:nowrap;flex:none}
+  .todaybtn.away{background:var(--accent);color:var(--bg)}
 
   .card{background:var(--paper);border-radius:16px;padding:16px 18px;margin-bottom:12px;
     box-shadow:0 1px 2px rgba(0,0,0,.04),0 0 0 1px var(--line)}
@@ -133,7 +136,7 @@
   @media (prefers-reduced-motion:reduce){.toast,.icons button{transition:none}}
 </style>
 </head>
-<body>
+<body class="vday">
 <div class="lock" id="lock">
   <div class="t">連用日記</div>
   <div class="s">ロックされています</div>
@@ -151,20 +154,17 @@
       <button class="tab" data-v="find">検索</button>
       <button class="tab" data-v="set" aria-label="設定">⚙</button>
     </nav>
+    <div class="dbar">
+      <button class="arw" id="prev" aria-label="前の日">‹</button>
+      <label class="dlabel"><span id="mdLabel"></span><input type="date" id="picker" aria-label="日付をえらぶ"></label>
+      <button class="todaybtn" id="todayBtn">今日</button>
+      <button class="arw" id="next" aria-label="次の日">›</button>
+    </div>
   </div>
 </header>
 
 <main>
   <section class="view on" id="v-day">
-    <div class="datenav">
-      <button id="prev" aria-label="前の日">‹</button>
-      <div class="datehead">
-        <div class="md" id="mdLabel"></div>
-        <input type="date" class="todaybtn picker" id="picker" aria-label="日付をえらぶ">
-        <button class="todaybtn" id="todayBtn">今日へ</button>
-      </div>
-      <button id="next" aria-label="次の日">›</button>
-    </div>
     <div id="years"></div>
     <div class="hint">左右にスワイプでも日付を移動できます</div>
   </section>
@@ -466,7 +466,9 @@ function refresh(){
 function renderDay(){
   needRender=false;
   const m=cur.getMonth()+1, d=cur.getDate(), Y=cur.getFullYear();
-  $('#mdLabel').innerHTML=`${m}<small>月</small>${d}<small>日</small>`;
+  const wdi=cur.getDay(), isT=keyOf(cur)===keyOf(today());
+  $('#mdLabel').innerHTML=`<small>${Y}年（${wareki(Y)}）</small>${m}月${d}日<span class="${wdi===0?'sun':wdi===6?'sat':''}">（${WD[wdi]}）</span><span class="cv">▼</span>`;
+  $('#todayBtn').classList.toggle('away',!isT);
   $('#picker').value=keyOf(cur);
   const years=new Set();
   for(let i=0;i<settings.span;i++) years.add(Y-i);
@@ -704,6 +706,7 @@ document.addEventListener('visibilitychange',()=>{
 function show(v){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.body.classList.toggle('vday',v==='day');
   if(v==='day') renderDay();
   if(v==='list'){ lAnchor=new Date(cur); renderList(); }
   if(v==='cal'){ calFrom=null; renderCal(); }
