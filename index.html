@@ -92,6 +92,11 @@
   .lmon{font-size:13px;font-weight:600;color:var(--sub);letter-spacing:.05em;margin:22px 0 8px 4px}
   .photos.sm{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 
+  .cmon{margin:0 0 28px;scroll-margin-top:110px}
+  .cmh{display:flex;align-items:baseline;gap:10px;padding:0 4px 4px;border-bottom:1px solid var(--line)}
+  .cmh b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .cmh span{font-size:12px;color:var(--sub);margin-left:auto}
+  .more{display:block;margin:4px auto 20px;border:none;background:var(--track);border-radius:999px;padding:8px 18px;font-size:13px;color:var(--ink);min-height:36px}
   .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:6px}
   .cal .h{text-align:center;font-size:12px;color:var(--sub);padding:6px 0}
   .cal .d{border-radius:12px;min-height:60px;padding:6px 0 4px;font-size:15px;cursor:pointer;position:relative;text-align:center;font-variant-numeric:tabular-nums}
@@ -99,7 +104,7 @@
   .cal .d.today>span:first-child{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg)}
   .cal .d .ic{font-size:12px;display:block;margin-top:2px}
   .cal .d .dot{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--accent)}
-  .stats{font-size:12px;color:var(--sub);margin-top:14px;text-align:center}
+  .stats{font-size:12px;color:var(--sub);margin:4px 0 10px;text-align:center}
 
   .search,.field{width:100%;font-size:16px;padding:12px 16px;border:none;border-radius:12px;background:var(--track);color:var(--ink);font-family:inherit;outline:none}
   .hit{cursor:pointer}
@@ -176,11 +181,9 @@
   </section>
 
   <section class="view" id="v-cal">
-    <div class="calnav">
-      <button id="cPrev" aria-label="前の月">‹</button><b id="cLabel"></b><button id="cNext" aria-label="次の月">›</button>
-    </div>
-    <div class="cal" id="cal"></div>
     <div class="stats" id="stats"></div>
+    <button class="more" id="cMore">もっと前の月を見る</button>
+    <div id="cal"></div>
   </section>
 
   <section class="view" id="v-find">
@@ -218,7 +221,7 @@
     </div>
     <div class="card">
       <h3>バックアップ</h3>
-      <p>文章・天気・気分をファイルに書き出せます（写真はGoogleドライブの「連用日記」フォルダに入っています）。claude.ai版の連用日記で書き出したファイルも読み込めます。</p>
+      <p>文章をファイルに書き出せます（写真はGoogleドライブの「連用日記」フォルダに入っています）。claude.ai版の連用日記で書き出したファイルも読み込めます。</p>
       <button class="btn" id="exportBtn">書き出す</button>
       <button class="btn ghost" id="importBtn">読み込む</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -239,8 +242,6 @@ const FOLDER_NAME = '連用日記', FILE_NAME = 'diary.json';
 const K = { data:'renyou-data', set:'renyou-settings', tok:'renyou-token', conn:'renyou-connected', cid:'renyou-client-id',
             folder:'renyou-folder', file:'renyou-file', face:'renyou-faceid', state:'renyou-oauth-state', unlocked:'renyou-unlocked' };
 
-const WEATHER=['☀️','⛅','☁️','☔','❄️'];
-const MOOD=['😊','🙂','😐','😢','😠'];
 const WD=['日','月','火','水','木','金','土'];
 const $=s=>document.querySelector(s);
 const LS={ get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
@@ -250,7 +251,7 @@ const SS={ get(k){ try{ return sessionStorage.getItem(k) }catch(e){ return null 
 
 let data={}; try{ data=JSON.parse(LS.get(K.data)||'{}') }catch(e){}
 let settings={span:5}; try{ Object.assign(settings,JSON.parse(LS.get(K.set)||'{}')) }catch(e){}
-let cur=today(), calY, calM, lMode='month', lAnchor=null, needRender=false;
+let cur=today(), calFrom=null, lMode='month', lAnchor=null, needRender=false;
 const clientId=()=>CLIENT_ID_BUILTIN || LS.get(K.cid) || '';
 
 /* ===== 共通 ===== */
@@ -487,14 +488,6 @@ function yearCard(y,m,d,selY){
     <span class="${wd===0?'sun':wd===6?'sat':''}">（${WD[wd]}）</span><span class="ago">${ago}</span></div>`;
   if(dt>today()){ card.insertAdjacentHTML('beforeend','<div class="past empty">まだ先の日です</div>'); return card; }
   if(editable){
-    const ic=document.createElement('div'); ic.className='icons';
-    const mk=(arr,field)=>arr.forEach(s=>{
-      const b=document.createElement('button'); b.textContent=s; if(e[field]===s) b.classList.add('on');
-      b.onclick=()=>{ const en=entry(k); en[field]=en[field]===s?'':s; touch(k); renderDay(); };
-      ic.appendChild(b);
-    });
-    mk(WEATHER,'w'); const sp=document.createElement('span'); sp.className='sep'; ic.appendChild(sp); mk(MOOD,'m');
-    card.appendChild(ic);
     const ta=document.createElement('textarea'); ta.value=e.t||''; ta.placeholder='今日のできごと…';
     const st=document.createElement('span'); st.className='saved';
     if(e.u&&hasContent(e)) st.textContent='保存済み '+new Date(e.u).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -514,7 +507,7 @@ function yearCard(y,m,d,selY){
     const p=document.createElement('div');
     if(hasContent(e)){
       p.className='past';
-      p.innerHTML=(e.w||e.m?`<span class="ic">${esc(e.w||'')}${esc(e.m||'')}</span><br>`:'')+esc(e.t||'');
+      p.textContent=e.t||'';
     }else{ p.className='past empty'; p.textContent='（記録なし）'; }
     card.appendChild(p);
     card.appendChild(photoGrid(k,e,false));
@@ -563,7 +556,7 @@ function renderList(){
     const wd=d.getDay(), c=document.createElement('div'); c.className='card';
     const dd=new Date(d);
     c.innerHTML=`<div class="ldt"><b class="${wd===0?'sun':wd===6?'sat':''}">${d.getMonth()+1}月${d.getDate()}日（${WD[wd]}）</b>`+
-      `<span class="ic">${esc(en.w||'')}${esc(en.m||'')}</span><span class="go">開く ›</span></div>`;
+      `<span class="go">開く ›</span></div>`;
     c.querySelector('.ldt').onclick=()=>{ cur=dd; show('day'); };
     const p=document.createElement('div'); p.className='past'; p.textContent=en.t||''; c.appendChild(p);
     if(en.p&&en.p.length){ const g=photoGrid(k,en,false); g.classList.add('sm'); c.appendChild(g); }
@@ -577,27 +570,44 @@ $('#lPrev').onclick=()=>lShift(-1);
 $('#lNext').onclick=()=>lShift(1);
 
 /* ===== 暦 ===== */
-function renderCal(){
-  $('#cLabel').textContent=`${calY}年 ${calM+1}月`;
-  const g=$('#cal'); g.innerHTML='';
+// 月を縦に並べて、縦スクロールで見る（古い月が上、新しい月が下）
+function calMonth(Y,M){
+  const wrap=document.createElement('div'); wrap.className='cmon'; wrap.id=`cm-${Y}-${M}`;
+  const g=document.createElement('div'); g.className='cal';
   WD.forEach((w,i)=>g.insertAdjacentHTML('beforeend',`<div class="h ${i===0?'sun':i===6?'sat':''}">${w}</div>`));
-  const first=new Date(calY,calM,1).getDay(), days=new Date(calY,calM+1,0).getDate();
+  const first=new Date(Y,M,1).getDay(), days=new Date(Y,M+1,0).getDate(), tk=keyOf(today());
   for(let i=0;i<first;i++) g.insertAdjacentHTML('beforeend','<div class="d blank"></div>');
   let cnt=0;
   for(let d=1;d<=days;d++){
-    const k=ymd(calY,calM+1,d), e=data[k], wd=(first+d-1)%7;
-    const el=document.createElement('div'); el.className='d'+(k===keyOf(today())?' today':'');
+    const k=ymd(Y,M+1,d), e=data[k], wd=(first+d-1)%7;
+    const el=document.createElement('div'); el.className='d'+(k===tk?' today':'');
     el.innerHTML=`<span class="${wd===0?'sun':wd===6?'sat':''}">${d}</span>`+
-      (hasContent(e)?`<span class="ic">${esc(e.w||'')}${esc(e.m||'')}${e.p&&e.p.length?'📷':''}</span>${e.t&&e.t.trim()?'<span class="dot"></span>':''}`:'');
+      (hasContent(e)?(e.p&&e.p.length?'<span class="ic">📷</span>':'')+'<span class="dot"></span>':'');
     if(hasContent(e)) cnt++;
-    el.onclick=()=>{ cur=new Date(calY,calM,d); show('day'); };
+    el.onclick=()=>{ cur=new Date(Y,M,d); show('day'); };
     g.appendChild(el);
   }
-  const keys=Object.keys(data).filter(k=>hasContent(data[k]));
-  $('#stats').textContent=`この月 ${cnt}日／${calY}年 ${keys.filter(k=>k.startsWith(calY+'-')).length}日／これまで合計 ${keys.length}日 書きました`;
+  wrap.innerHTML=`<div class="cmh"><b>${Y}年 ${M+1}月</b><span>${cnt?cnt+'日 書きました':''}</span></div>`;
+  wrap.appendChild(g);
+  return wrap;
 }
-$('#cPrev').onclick=()=>{ calM--; if(calM<0){calM=11;calY--;} renderCal(); };
-$('#cNext').onclick=()=>{ calM++; if(calM>11){calM=0;calY++;} renderCal(); };
+function renderCal(){
+  const t=today(), endA=new Date(Math.max(new Date(t.getFullYear(),t.getMonth(),1), new Date(cur.getFullYear(),cur.getMonth(),1)));
+  const keys=Object.keys(data).filter(k=>hasContent(data[k])).sort();
+  if(!calFrom){
+    calFrom=new Date(cur.getFullYear(),cur.getMonth()-11,1);
+    if(keys.length){ const [y,m]=keys[0].split('-').map(Number), f=new Date(y,m-1,1); if(f<calFrom) calFrom=f; }
+  }
+  const box=$('#cal'); box.innerHTML='';
+  for(let a=new Date(calFrom); a<=endA; a=new Date(a.getFullYear(),a.getMonth()+1,1)) box.appendChild(calMonth(a.getFullYear(),a.getMonth()));
+  $('#stats').textContent=`${t.getFullYear()}年 ${keys.filter(k=>k.startsWith(t.getFullYear()+'-')).length}日／これまで合計 ${keys.length}日 書きました`;
+}
+function calScrollTo(d){ const el=$(`#cm-${d.getFullYear()}-${d.getMonth()}`); if(el) el.scrollIntoView({block:'start'}); }
+$('#cMore').onclick=()=>{
+  const h=document.documentElement.scrollHeight;
+  calFrom=new Date(calFrom.getFullYear()-1,calFrom.getMonth(),1); renderCal();
+  window.scrollBy(0,document.documentElement.scrollHeight-h);
+};
 
 /* ===== 検索 ===== */
 function runSearch(){
@@ -610,7 +620,7 @@ function runSearch(){
   keys.slice(0,200).forEach(k=>{
     const [y,m,d]=k.split('-').map(Number), e=data[k], wd=new Date(y,m-1,d).getDay();
     const el=document.createElement('div'); el.className='card hit';
-    el.innerHTML=`<div class="dt">${y}年${m}月${d}日（${WD[wd]}） ${esc(e.w||'')}${esc(e.m||'')}</div><div class="past">${esc(e.t).split(eq).join('<mark>'+eq+'</mark>')}</div>`;
+    el.innerHTML=`<div class="dt">${y}年${m}月${d}日（${WD[wd]}）</div><div class="past">${esc(e.t).split(eq).join('<mark>'+eq+'</mark>')}</div>`;
     el.onclick=()=>{ cur=new Date(y,m-1,d); show('day'); };
     box.appendChild(el);
   });
@@ -630,7 +640,7 @@ function download(name,text,type){ const a=document.createElement('a'); a.href=U
 $('#exportBtn').onclick=()=>{ download(`連用日記_${keyOf(today())}.json`,JSON.stringify({app:'renyou-nikki',v:2,data},null,1),'application/json'); toast('書き出しました'); };
 $('#txtBtn').onclick=()=>{
   const out=Object.keys(data).sort().filter(k=>hasContent(data[k])).map(k=>{ const [y,m,d]=k.split('-').map(Number), e=data[k];
-    return `■ ${y}年${m}月${d}日（${WD[new Date(y,m-1,d).getDay()]}） ${e.w||''}${e.m||''}\n${e.t||''}\n`; }).join('\n');
+    return `■ ${y}年${m}月${d}日（${WD[new Date(y,m-1,d).getDay()]}）\n${e.t||''}\n`; }).join('\n');
   download(`連用日記_${keyOf(today())}.txt`,out,'text/plain');
 };
 $('#importBtn').onclick=()=>$('#importFile').click();
@@ -696,9 +706,10 @@ function show(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   if(v==='day') renderDay();
   if(v==='list'){ lAnchor=new Date(cur); renderList(); }
-  if(v==='cal'){ calY=cur.getFullYear(); calM=cur.getMonth(); renderCal(); }
+  if(v==='cal'){ calFrom=null; renderCal(); }
   if(v==='find'){ runSearch(); setTimeout(()=>$('#q').focus(),50); }
   window.scrollTo(0,0);
+  if(v==='cal') calScrollTo(cur);
 }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.v));
 
