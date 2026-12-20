@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="連用日記">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f7f7f5">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png?v=3">
+<link rel="icon" href="icon.png?v=3">
 <title>連用日記</title>
 <style>
   :root{
@@ -46,7 +46,9 @@
   body.vday .otheronly{display:none!important}
 
   /* 週の帯 */
-  .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0 0 12px}
+  .week{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 0 12px;position:relative;-webkit-overflow-scrolling:touch}
+  .week::-webkit-scrollbar{display:none}
+  .week .wd{flex:0 0 calc(100% / 7);border:2px solid transparent;background-clip:padding-box}
   .wd{border:none;background:none;border-radius:12px;padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;gap:1px;font-variant-numeric:tabular-nums;position:relative;color:var(--ink)}
   .wd b{font-size:18px;font-weight:600;line-height:1.2}
   .wd small{font-size:11px;color:var(--sub)}
@@ -529,17 +531,46 @@ function refresh(){
 const YC=['#4f55a5','#45a0a2','#e39b33','#9a77cf','#e06f79','#5b8def','#6fa15a','#c47ab0','#6c8a9e','#d08a5c'];
 const ICON_PEN='<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 const relYear=y=>{ const df=today().getFullYear()-y; return df===0?'今年':df>0?df+'年前':(-df)+'年後'; };
+// 日付の帯：前後の日を並べておき、指の動きに合わせて横にスクロールする
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+let wStart=null, wEnd=null;
+function wBtn(dt){
+  const k=keyOf(dt), wd=dt.getDay(), c=wd===0?'sun':wd===6?'sat':'';
+  const b=document.createElement('button'); b.dataset.k=k;
+  b.className='wd'+(k===keyOf(cur)?' on':'')+(k===keyOf(today())?' today':'')+(hasContent(data[k])?' has':'');
+  b.innerHTML=`<b class="${c}">${dt.getDate()}</b><small class="${c}">${WD[wd]}</small>`;
+  b.onclick=()=>{ cur=new Date(dt); renderDay(); };
+  return b;
+}
+function centerWeek(smooth){
+  const w=$('#week'), b=w.querySelector('.wd.on'); if(!b||!w.clientWidth) return;
+  w.scrollTo({left:b.offsetLeft-(w.clientWidth-b.offsetWidth)/2, behavior:smooth?'smooth':'auto'});
+}
 function renderWeek(){
-  const w=$('#week'); w.innerHTML=''; const tk=keyOf(today());
-  for(let i=-3;i<=3;i++){
-    const dt=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+i), k=keyOf(dt), wd=dt.getDay(), c=wd===0?'sun':wd===6?'sat':'';
-    const b=document.createElement('button');
-    b.className='wd'+(i===0?' on':'')+(k===tk?' today':'')+(hasContent(data[k])?' has':'');
-    b.innerHTML=`<b class="${c}">${dt.getDate()}</b><small class="${c}">${WD[wd]}</small>`;
-    b.onclick=()=>{ cur=dt; renderDay(); };
-    w.appendChild(b);
+  const w=$('#week'), ck=keyOf(cur), tk=keyOf(today());
+  if(wStart && cur>=addD(wStart,7) && cur<=addD(wEnd,-7)){
+    w.querySelectorAll('.wd').forEach(b=>{ const k=b.dataset.k;
+      b.classList.toggle('on',k===ck); b.classList.toggle('today',k===tk); b.classList.toggle('has',hasContent(data[k])); });
+    centerWeek(true);
+  }else{
+    w.innerHTML=''; wStart=addD(cur,-60); wEnd=addD(cur,60);
+    for(let d=new Date(wStart); d<=wEnd; d=addD(d,1)) w.appendChild(wBtn(d));
+    centerWeek(false);
   }
 }
+// 端まで来たら、さらに前後の日を足す
+$('#week').addEventListener('scroll',()=>{
+  const w=$('#week'); if(!wStart||!w.clientWidth) return;
+  if(w.scrollLeft<w.clientWidth){
+    const h=w.scrollWidth, f=document.createDocumentFragment(), ns=addD(wStart,-35);
+    for(let d=new Date(ns); d<wStart; d=addD(d,1)) f.appendChild(wBtn(d));
+    w.prepend(f); wStart=ns; w.scrollLeft+=w.scrollWidth-h;
+  }else if(w.scrollLeft+w.clientWidth*2>w.scrollWidth){
+    const ne=addD(wEnd,35);
+    for(let d=addD(wEnd,1); d<=ne; d=addD(d,1)) w.appendChild(wBtn(d));
+    wEnd=ne;
+  }
+},{passive:true});
 function renderDay(){
   needRender=false;
   const m=cur.getMonth()+1, d=cur.getDate(), Y=cur.getFullYear();
@@ -583,7 +614,7 @@ function yearCard(y,m,d,selY){
   if(editable){
     const ta=document.createElement('textarea'); ta.value=e.t||''; ta.placeholder=k===keyOf(today())?'今日のできごと…':'この日のできごと…';
     ta.addEventListener('focus',()=>document.body.classList.add('typing'));
-    ta.addEventListener('blur',()=>document.body.classList.remove('typing'));
+    ta.addEventListener('blur',()=>{ document.body.classList.remove('typing'); requestAnimationFrame(()=>centerWeek(false)); });
     const st=document.createElement('span'); st.className='saved';
     if(e.u&&hasContent(e)) st.textContent='保存済み '+new Date(e.u).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
     let h; ta.oninput=()=>{ st.textContent='…'; clearTimeout(h); h=setTimeout(()=>{ entry(k).t=ta.value; touch(k); st.textContent='保存しました'; },500); };
@@ -621,9 +652,7 @@ $('#doneBtn').addEventListener('pointerdown',e=>e.preventDefault());
 $('#doneBtn').onclick=()=>{ document.activeElement?.blur?.(); document.body.classList.remove('typing'); };
 function autoGrow(ta){ const f=()=>{ ta.style.height='auto'; ta.style.height=Math.max(52,ta.scrollHeight)+'px'; }; ta.addEventListener('input',f); setTimeout(f); }
 function move(n){ cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+n); renderDay(); }
-// 週の帯を左右にスワイプすると1週間ずつ動く
-{ let wx=null; $('#week').addEventListener('touchstart',e=>{ wx=e.touches[0].clientX; },{passive:true});
-  $('#week').addEventListener('touchend',e=>{ if(wx==null) return; const dx=e.changedTouches[0].clientX-wx; if(Math.abs(dx)>50) move(dx<0?7:-7); wx=null; }); }
+
 $('#todayBtn').onclick=()=>{ cur=today(); renderDay(); };
 $('#picker').onchange=e=>{ if(e.target.value){ const [y,m,d]=e.target.value.split('-').map(Number); cur=new Date(y,m-1,d); renderDay(); } };
 let sx=null,sy=null;
