@@ -81,6 +81,14 @@
     box-shadow:0 1px 3px rgba(0,0,0,.05),0 0 0 1px var(--line)}
   .sun{color:var(--sun)}.sat{color:var(--sat)}
 
+  /* 指に追従する横スワイプ：前後の日を左右に控えさせて、台ごと動かす */
+  #v-day{touch-action:pan-y pinch-zoom}
+  #stage{position:relative}
+  #stage.drag{will-change:transform}
+  #stage>.side{position:absolute;top:0;width:100%}
+  .side.prev{right:calc(100% + 32px)}
+  .side.next{left:calc(100% + 32px)}
+
   /* ===== タイムライン ===== */
   .tl{position:relative;padding-left:32px}
   .tl::before{content:"";position:absolute;left:11px;top:16px;bottom:30px;width:2px;border-radius:2px;
@@ -221,7 +229,7 @@
 
 <main>
   <section class="view on" id="v-day">
-    <div id="years"></div>
+    <div id="stage"><div id="years"></div></div>
     <div class="hint">左右にスワイプでも日付を移動できます</div>
   </section>
 
@@ -315,6 +323,7 @@ const SS={ get(k){ try{ return sessionStorage.getItem(k) }catch(e){ return null 
 
 let data={}; try{ data=JSON.parse(LS.get(K.data)||'{}') }catch(e){}
 let settings={span:5}; try{ Object.assign(settings,JSON.parse(LS.get(K.set)||'{}')) }catch(e){}
+let swipe=null;   // 横スワイプ中の状態
 let cur=today(), calFrom=null, lMode='month', lAnchor=null, needRender=false;
 const clientId=()=>CLIENT_ID_BUILTIN || LS.get(K.cid) || '';
 
@@ -523,6 +532,7 @@ function renderSoft(){
   refresh();
 }
 function refresh(){
+  if(swipe){ needRender=true; return; }   // 指で動かしている最中は描き直さない
   const v=document.querySelector('.view.on').id;
   if(v==='v-day') renderDay(); else if(v==='v-list') renderList(); else if(v==='v-cal') renderCal(); else if(v==='v-find') runSearch();
 }
@@ -571,8 +581,7 @@ $('#week').addEventListener('scroll',()=>{
     wEnd=ne;
   }
 },{passive:true});
-function renderDay(){
-  needRender=false;
+function renderHead(){
   const m=cur.getMonth()+1, d=cur.getDate(), Y=cur.getFullYear();
   const wdi=cur.getDay(), isT=keyOf(cur)===keyOf(today());
   $('#mdLabel').innerHTML=`${m}月${d}日<span class="${wdi===0?'sun':wdi===6?'sat':''}">（${WD[wdi]}）</span><span class="cv">▼</span>`;
@@ -580,12 +589,17 @@ function renderDay(){
   $('#todayBtn').style.visibility=isT?'hidden':'';
   $('#picker').value=keyOf(cur);
   renderWeek();
+}
+function renderDay(){ needRender=false; renderHead(); fillDay($('#years'),cur); }
+// その日の「何年分」を box に並べる
+function fillDay(box,day){
+  const m=day.getMonth()+1, d=day.getDate(), Y=day.getFullYear();
   const years=new Set();
   for(let i=0;i<settings.span;i++) years.add(Y-i);
   const suffix=`-${pad(m)}-${pad(d)}`;
   Object.keys(data).forEach(k=>{ if(k.endsWith(suffix)&&hasContent(data[k])) years.add(+k.slice(0,4)); });
   const list=[...years].filter(y=>!(m===2&&d===29&&!isLeap(y))).sort((a,b)=>b-a);
-  const box=$('#years'); box.innerHTML=''; box.className='tl';
+  box.innerHTML=''; box.classList.add('tl');
   list.forEach(y=>box.appendChild(yearCard(y,m,d,Y)));
 }
 // 写真のサムネイル（1枚目）。2枚以上なら押すと全部を下に広げる
@@ -655,11 +669,67 @@ function move(n){ cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()+n)
 
 $('#todayBtn').onclick=()=>{ cur=today(); renderDay(); };
 $('#picker').onchange=e=>{ if(e.target.value){ const [y,m,d]=e.target.value.split('-').map(Number); cur=new Date(y,m-1,d); renderDay(); } };
-let sx=null,sy=null;
-$('#v-day').addEventListener('touchstart',e=>{ if(e.target.tagName==='TEXTAREA') return; sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
-$('#v-day').addEventListener('touchend',e=>{ if(sx==null) return; const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
-  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5) move(dx<0?1:-1); sx=null; });
-
+// 横スワイプ：画面が指についてきて、離すと前後の日へすべる（足りなければ戻る）
+{
+  const area=$('#v-day'), stage=$('#stage');
+  let st=null;                                   // さわり始めの位置（向きが決まる前）
+  const setX=x=>{ stage.style.transform=x?`translate3d(${x}px,0,0)`:''; };
+  function begin(){
+    document.activeElement?.blur?.();
+    swipe={x:0,w:stage.clientWidth+32,panels:{},pts:[],done:null};
+    for(const n of [-1,1]){
+      const p=document.createElement('div'), day=addD(cur,n);
+      p.className='side '+(n<0?'prev':'next'); p.dataset.k=keyOf(day);
+      fillDay(p,day); stage.appendChild(p); swipe.panels[n]=p;
+    }
+    stage.classList.add('drag');
+  }
+  function clean(){
+    stage.style.transition=''; setX(0); stage.classList.remove('drag');
+    stage.querySelectorAll('.side').forEach(p=>p.remove()); swipe=null;
+    if(needRender) refresh();
+  }
+  function settle(n){                            // n: -1=前の日 1=次の日 0=元に戻す
+    const s=swipe, p=s.panels[n], to=-n*s.w, ms=Math.min(300,Math.max(140,Math.abs(to-s.x)*.8));
+    if(n){ cur=addD(cur,n); renderHead(); }
+    const done=()=>{
+      if(s.done!==done) return; s.done=null; clearTimeout(s.t);
+      if(p&&p.dataset.k===keyOf(cur)) $('#years').replaceChildren(...p.childNodes);   // 見えていた画面をそのまま本体にする
+      clean();
+    };
+    s.done=done;
+    stage.style.transition=`transform ${ms}ms cubic-bezier(.2,.8,.3,1)`; setX(to||.01);
+    s.t=setTimeout(done,ms+20);
+  }
+  area.addEventListener('touchstart',e=>{
+    if(swipe){ if(swipe.done) swipe.done(); else return; }
+    st=null;
+    if(e.touches.length>1 || e.target===document.activeElement&&e.target.tagName==='TEXTAREA') return;   // 書いている欄の中では文字の操作を優先
+    st={x:e.touches[0].clientX,y:e.touches[0].clientY};
+  },{passive:true});
+  area.addEventListener('touchmove',e=>{
+    if(!st) return;
+    const t=e.touches[0], dx=t.clientX-st.x, dy=t.clientY-st.y;
+    if(!swipe){
+      if(Math.abs(dx)<8&&Math.abs(dy)<8) return;
+      if(Math.abs(dy)>=Math.abs(dx)||e.touches.length>1){ st=null; return; }   // 縦の動きはふつうのスクロール
+      begin(); st.x=t.clientX;                   // 動き始めで画面が飛ばないように
+    }
+    if(e.cancelable) e.preventDefault();
+    swipe.x=Math.max(-swipe.w,Math.min(swipe.w,t.clientX-st.x)); setX(swipe.x);
+    swipe.pts.push([e.timeStamp,t.clientX]); if(swipe.pts.length>6) swipe.pts.shift();
+  },{passive:false});
+  const end=e=>{
+    st=null; if(!swipe||swipe.done) return;
+    const s=swipe, a=s.pts[0], b=s.pts[s.pts.length-1];
+    const v=a&&b&&b[0]>a[0]&&e.timeStamp-b[0]<80?(b[1]-a[1])/(b[0]-a[0]):0;     // 離すときの速さ（px/ms）
+    const dir=s.x<0?1:-1;
+    const go=e.type!=='touchcancel' && (Math.abs(v)>.35 ? Math.abs(s.x)>12&&(v<0?1:-1)===dir : Math.abs(s.x)>s.w*.35);
+    settle(go?dir:0);
+  };
+  area.addEventListener('touchend',end);
+  area.addEventListener('touchcancel',end);
+}
 /* ===== 一覧（年・月・週）：書いた日だけ ===== */
 function lRange(){
   const a=lAnchor, y=a.getFullYear(), m=a.getMonth();
