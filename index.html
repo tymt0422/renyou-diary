@@ -750,7 +750,7 @@ function renderList(){
   const [s,e,label]=lRange(); $('#lLabel').textContent=label;
   const box=$('#lBody'); box.innerHTML='';
   let n=0, lastMon=-1;
-  for(let d=new Date(s); d<=e; d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){
+  for(let d=new Date(e); d>=s; d=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)){   // 新しい日付が上
     const k=keyOf(d), en=data[k];
     if(!hasContent(en)) continue;
     n++;
